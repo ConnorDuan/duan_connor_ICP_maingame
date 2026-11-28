@@ -75,6 +75,8 @@ class Game:
         self.all_particles = pg.sprite.Group()
         self.all_tiles = pg.sprite.Group()
         self.all_pews = pg.sprite.Group()
+        self.all_food = pg.sprite.Group()
+        
         
         
         print(self.map.data)
@@ -82,10 +84,12 @@ class Game:
             for col, tile in enumerate(tiles):
                 if tile == '1':
                     Wall(self, col, row)
-                # if tile == 'M':
-                #     Mob(self, col, row)
+                if tile == 'M':
+                    Mob(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
+                if tile == 'F':
+                    Food(self, col, row, vec(0, 0), True)
                 # if tile == 'I':
                 #     f = FloorTile(self, col, row, CYAN)
                 #     f.variant = "ice"
@@ -114,8 +118,7 @@ class Game:
                 if self.playing:
                     self.playing = False
                 self.running = False
-                
-        
+                   
     def update(self):
         # updates all groups of sprites by calling their update function
         self.all_sprites.update()
@@ -130,10 +133,13 @@ class Game:
         self.screen.blit(text_surface, text_rect)
 
     def draw(self):
-        self.screen.fill(LIGHT_GRAY)
+        self.screen.fill(DARK_GRAY)
         self.all_sprites.draw(self.screen)
         # self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
-        # self.draw_text(f"Coins:{self.player.coins}", 24, WHITE, WIDTH/2, HEIGHT/4)
+        self.draw_text(f"HP : {self.player.health}", 15, WHITE, WIDTH/12, HEIGHT/24)
+        self.draw_text(f"SPEARS : {self.player.ammo}", 15, WHITE, WIDTH/12, HEIGHT/12)
+        self.draw_text(f"FOOD : {self.player.food}", 15, WHITE, WIDTH/12, HEIGHT/6)
+        self.draw_text(f"COINS : {self.player.coins}", 15, WHITE, WIDTH/12, HEIGHT/3)
         # self.draw_text(f"High Score:{self.highscore}", 24, WHITE, WIDTH/2, HEIGHT/11)
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer
         pg.display.flip()
