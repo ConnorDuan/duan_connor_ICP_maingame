@@ -65,14 +65,17 @@ class Player(Sprite):
         self.inv = False
         self.inv_timer = 0
         self.inv_duration = 60
-        self.ammo = 1
-        self.food = 0
+        self.ammo = 3
+        self.food = 1
         self.coins = 0
+        self.inventory = []
         print("player instance created")
         self.load_images()
         
     def get_keys(self):
         keys = pg.key.get_pressed()
+        # asked gemini if there was a way to count holding down as 1 press and not 1 press every frame
+        keys2 = pg.key.get_just_pressed()
         if keys[pg.K_LEFT]:
             self.acc.x = -PLAYER_ACC
             self.facing_right = False
@@ -83,7 +86,7 @@ class Player(Sprite):
         if keys[pg.K_UP] and self.jumping == False:
             self.vel.y = -PLAYER_JUMP_ACC
             
-        if keys[pg.K_SPACE]:
+        if keys2[pg.K_SPACE]:
             if self.ammo > 0:
                 shoot_dir = 15
                 shoot_right = True
@@ -92,14 +95,37 @@ class Player(Sprite):
                     shoot_right = False
                 PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
                 self.ammo -= 1
+                
+            if self.food > 0:
+                shoot_dir = 5
+                shoot_right = True
+                if self.facing_right == False:
+                    shoot_dir = -5
+                    shoot_right = False
+                Food(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
+                self.food -= 1
                     
-        if keys[pg.K_DOWN]:
-            pew = pg.sprite.spritecollide(self, self.game.all_pews, True)
+        if keys2[pg.K_DOWN]:
+            pew = pg.sprite.spritecollide(self, self.game.all_pews, False)
             if pew:
+                pew[0].kill()
                 self.ammo += 1
-            food = pg.sprite.spritecollide(self, self.game.all_pews, True)
+                
+            food = pg.sprite.spritecollide(self, self.game.all_food, False)
             if food:
+                food[0].kill()
                 self.food += 1
+                
+    def load_inventory(self):
+        self.inventory = []
+        
+        
+        # learned that using _ instead of i will just run through the list instead of caring about the counter
+        for _ in range(self.ammo):
+            self.inventory.append("S")
+        for _ in range(self.food):
+            self.inventory.append("F")
+        
         
     def load_images(self):
         self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,0, TILESIZE,TILESIZE)]
@@ -160,12 +186,11 @@ class Player(Sprite):
             if self.inv_timer <= 0:
                 self.inv = False
         
-            
-
     def update(self):
         
         self.acc = vec(0,20)
         self.get_keys()
+        self.load_inventory()
         self.animate()
         
         self.acc.x += self.vel.x * self.cofric
@@ -207,7 +232,7 @@ class Player(Sprite):
             for i in range(20):
                 Particle(self.game, hits[0].rect.x, hits[0].rect.y, 1, GOLD)
                 hits[0].kill()
-            print(str(len(self.game.all_particles)))
+            # print(str(len(self.game.all_particles)))
 
         self.hit_rect.centerx = self.pos.x
         collide_with_stuff(self, self.game.all_walls, 'x')
@@ -310,22 +335,20 @@ class PewPew(Sprite):
             self.image.set_colorkey(BLACK)
             
 class Food(Sprite):
-    def __init__(self, game, x, y, pew_vel, right):
+    def __init__(self, game, x, y, w, h, pew_vel, right):
         self.groups = game.all_sprites, game.all_food
         Sprite.__init__(self, self.groups)
         self.game = game
         
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        
-        spear_height = int(TILESIZE * 0.75)
-        # spear_y_offset = TILESIZE + int(TILESIZE * 2)
-        self.image = self.spritesheet.get_image(0, TILESIZE, TILESIZE, spear_height)
+        food_height = int(TILESIZE * 0.75)      
+        self.image = self.spritesheet.get_image(TILESIZE * 2, TILESIZE, TILESIZE, food_height)
         self.image.set_colorkey(BLACK)
 
 
         self.rect = self.image.get_rect()
-        self.rect.x = x * TILESIZE
-        self.rect.y = y * TILESIZE - TILESIZE / 2
+        self.rect.x = x
+        self.rect.y = y - TILESIZE / 2
         
         self.facing_right = right
         self.vel_x = pew_vel.x
@@ -387,18 +410,18 @@ class Food(Sprite):
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
-            self.image = self.spritesheet.get_image(TILESIZE, TILESIZE, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(TILESIZE * 2, TILESIZE, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
             
         if self.thrown == True:
-            self.acc = vec(7,10)
-            self.image = self.spritesheet.get_image(0, TILESIZE, TILESIZE, TILESIZE)
+            self.acc = vec(7,20)
+            self.image = self.spritesheet.get_image(TILESIZE * 2, TILESIZE, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
-            
+                        
 class Mob(Sprite):
     def __init__(self, game, x, y):
         self.groups = game.all_sprites, game.all_mobs
@@ -565,7 +588,7 @@ class Wall(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image.fill(WHITE)
+        self.image.fill(LIGHT_GRAY)
         self.rect = self.image.get_rect()
         self.vel = vec(0,0) 
         self.pos = vec(x,y) * TILESIZE
