@@ -154,6 +154,7 @@ class Player(Sprite):
 
         # basically if you wanna have different types of enemies
         # you can take the enemies and put them in a list and find the damage taken from each enemy
+        
         enemy_groups = [
             (self.game.all_mobs, 2),
             (self.game.all_mob2, 4)
@@ -162,11 +163,12 @@ class Player(Sprite):
         if self.inv == False:
             for group, dmg in enemy_groups:
                 hits = pg.sprite.spritecollide(self, group, False)
-                if hits:
-                    self.health -= dmg * len(hits)
-                    self.inv = True
-                    self.inv_timer = self.inv_duration
-                    break
+                for mob in hits:
+                    if mob.agg != 0:
+                        self.health -= dmg * len(hits)
+                        self.inv = True
+                        self.inv_timer = self.inv_duration
+                        break
                 
         if self.inv == True:
             self.inv_timer -= 1
@@ -255,6 +257,7 @@ class PewPew(Sprite):
         self.thrown = False
         self.wall_hit_happened = False
         self.mob_hit_happened = False
+        self.active = False
 
     def update(self):
         
@@ -305,6 +308,7 @@ class PewPew(Sprite):
         
     def states(self):
         if self.stuck == True:
+            self.active = False
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
@@ -314,6 +318,7 @@ class PewPew(Sprite):
             self.image.set_colorkey(BLACK)
             
         if self.thrown == True:
+            self.active = True
             self.acc = vec(7,10)
             self.image = self.spritesheet.get_image(0, TILESIZE * 3, TILESIZE, TILESIZE)
             if self.facing_right == False:
@@ -533,9 +538,10 @@ class Mob(Sprite):
         self.rect.center = self.hit_rect.center
         
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
-        if pew_hits and self.struck_happened == False:
-            self.health -= 1
-            self.struck_happened = True
+        for pew in pew_hits:
+            if pew.active == True:
+                self.health -= 1
+                self.struck_happened = True
             
         if not pew_hits:
             self.struck_happened = False
