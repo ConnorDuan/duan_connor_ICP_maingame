@@ -140,7 +140,7 @@ class Game:
         self.all_sprites.draw(self.screen)
         # self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
         
-        self.draw_text(f"HP : {self.player.health}", 15, RED, WIDTH/12, 25)
+        self.draw_text(f"HP : {self.player.health}", 15, BLCK, WIDTH/12, 25)
         # self.draw_text(f"SPEARS : {self.player.ammo}", 15, WHITE, WIDTH/12, HEIGHT/12)
         # self.draw_text(f"FOOD : {self.player.food}", 15, WHITE, WIDTH/12, HEIGHT/6)
         # self.draw_text(f"COINS : {self.player.coins}", 15, WHITE, WIDTH/12, HEIGHT/3)
@@ -149,6 +149,9 @@ class Game:
         # finally understand enumerate!, it turns ("S") into (0, "S") so you can use the 0 to do more stuff
         for i, letter in enumerate(self.player.inventory):
             self.draw_text(letter, 15, BLCK, WIDTH/12 + i * 15, 50)
+        
+        for mob in self.all_mobs:
+            self.draw_text(f"AGG : {mob.agg}\nMHP : {mob.health}", 15, RED, WIDTH/12, 75)
 
         # self.draw_text(f"High Score:{self.highscore}", 24, WHITE, WIDTH/2, HEIGHT/11)
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer

@@ -66,7 +66,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = ["F", "F", "F", "S", "S", "S"]
+        self.inventory = ["F", "F", "F", "F", "F", "F", "S"]
         print("player instance created")
         self.load_images()
         
@@ -164,8 +164,8 @@ class Player(Sprite):
             for group, dmg in enemy_groups:
                 hits = pg.sprite.spritecollide(self, group, False)
                 for mob in hits:
-                    if mob.agg != 0:
-                        self.health -= dmg * len(hits)
+                    if mob.aggro == True:
+                        # self.health -= dmg * len(hits)
                         self.inv = True
                         self.inv_timer = self.inv_duration
                         break
@@ -424,14 +424,16 @@ class Mob(Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-        self.speed = 100
+        self.speed = 150
+        self.base_speed = 150
         self.vel = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
         self.hit_rect = MOB_HIT_RECT.copy()
         self.current_frame = 0
         self.last_update = 0
-        self.health = 5
-        self.agg = 3
+        self.health = 20
+        self.agg = 5
+        self.aggro = True
         self.last_bite = 0
         self.bite_duration = 250
         self.struck_happened = False
@@ -499,15 +501,27 @@ class Mob(Sprite):
     
     def behave(self, obj):
         food = pg.sprite.spritecollide(self, self.game.all_food, True)
-        if food and self.agg != 0:
+        if food:
             self.agg -= 1
-        pew = pg.sprite.spritecollide(self, self.game.all_pews, False)
-        if pew:
-            self.agg += 1
+        pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
+        for pew in pew_hits:
+            if pew.active == True and self.agg > 0:
+                self.agg += 2
+            elif pew.active == True and self.agg <= 0:
+                self.agg += 1
             
-        if self.agg != 0:
-            if self.sight(obj) == True:
-                self.follow(obj)
+            
+        if self.agg <= 0:
+            self.aggro = False
+            self.follow(self.game.player)
+        
+        elif self.agg > 0:
+            self.aggro = True
+            if self.sight(self.game.player) == True:
+                self.follow(self.game.player)
+            
+        
+
             
     
     def follow(self, obj):
@@ -517,6 +531,8 @@ class Mob(Sprite):
         self.vel = direction
     
     def update(self):
+        if self.agg > 0:
+            self.speed = self.base_speed + (self.agg -3) * 15
         if self.vel.x < 0:
             self.facing_right = False
         
