@@ -66,7 +66,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = ["F", "F", "F", "F", "F", "F", "S"]
+        self.inventory = ["F", "F", "F", "F", "F", "F", "F", "F", "F"]
         print("player instance created")
         self.load_images()
         
@@ -164,8 +164,8 @@ class Player(Sprite):
             for group, dmg in enemy_groups:
                 hits = pg.sprite.spritecollide(self, group, False)
                 for mob in hits:
-                    if mob.aggro == True:
-                        # self.health -= dmg * len(hits)
+                    if mob.att == True:
+                        self.health -= dmg * len(hits)
                         self.inv = True
                         self.inv_timer = self.inv_duration
                         break
@@ -424,22 +424,30 @@ class Mob(Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-        self.speed = 150
-        self.base_speed = 150
+        self.speed = 80
+        self.base_speed = 80
         self.vel = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
         self.hit_rect = MOB_HIT_RECT.copy()
         self.current_frame = 0
         self.last_update = 0
-        self.health = 20
-        self.agg = 5
-        self.aggro = True
+        self.health = 5
+        self.agg = randint(1, 6)
+        self.att = True
+        self.inv = False
+        self.hit_time = 0
+        loyal = randint(0,1)
+        if loyal == 0:
+            self.stay_loyal = True
+        
+        else:
+            self.stay_loyal = False
         self.last_bite = 0
         self.bite_duration = 250
         self.struck_happened = False
         self.facing_right = True
         self.load_images()
-        self.OLD = RED
+        self.current_color = (255, 92, 92)
         
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
@@ -462,7 +470,19 @@ class Mob(Sprite):
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
                 
+            
+            
+
+            gb = int(max(0, min(255, ((5 - self.agg) / 7) * 255)))
+            new_color = (255, gb, gb)
+
+            pixels = pg.PixelArray(self.image)
+            pixels.replace(self.current_color, new_color, distance = 0.25)
+            pixels.close()
+            
+            self.current_color = new_color
                 
+            
             if self.struck_happened == True:
                 # pixelarray can change all pixels of one color to another in an image
                 pixels = pg.PixelArray(self.image)
@@ -507,23 +527,31 @@ class Mob(Sprite):
         for pew in pew_hits:
             if pew.active == True and self.agg > 0:
                 self.agg += 2
-            elif pew.active == True and self.agg <= 0:
+            elif pew.active == True and self.agg <= 0 and self.stay_loyal == False:
                 self.agg += 1
             
-            
-        if self.agg <= 0:
-            self.aggro = False
+        
+        if self.agg <= 0 and self.agg > 2:
+            self.att = False
             self.follow(self.game.player)
+            
+        elif self.agg <= 2:
+            self.att = False
+            seen_mob = next(
+                (mob for mob in self.game.all_mobs if mob is not self and self.sight(mob)),
+                None
+            )
+            
+            if seen_mob:
+                self.follow(seen_mob)
+            else:
+                self.follow(self.game.player)
         
         elif self.agg > 0:
-            self.aggro = True
+            self.att = True
             if self.sight(self.game.player) == True:
                 self.follow(self.game.player)
-            
-        
-
-            
-    
+                
     def follow(self, obj):
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
         if direction.length() > 0:
@@ -532,7 +560,7 @@ class Mob(Sprite):
     
     def update(self):
         if self.agg > 0:
-            self.speed = self.base_speed + (self.agg -3) * 15
+            self.speed = self.base_speed + self.agg * 15
         if self.vel.x < 0:
             self.facing_right = False
         
@@ -553,6 +581,27 @@ class Mob(Sprite):
     
         self.rect.center = self.hit_rect.center
         
+        self.inv = True
+        now = pg.time.get_ticks()
+
+        if self.inv and now - self.hit_time > 500:
+            self.inv = False
+        
+        
+        if self.agg > 0:
+            traitors = pg.sprite.spritecollide(self, self.game.all_mobs, False)
+            for traitor in traitors:
+                if traitor is not self and traitor.agg <= 0 and self.inv == False:
+                    self.health -= 2
+                    self.inv = True
+                    
+        if self.agg <= 0:
+            traitors = pg.sprite.spritecollide(self, self.game.all_mobs, False)
+            for traitor in traitors:
+                if traitor is not self and traitor.agg > 0 and self.inv == False:
+                    self.health -= 2
+                    self.inv = True
+                
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
         for pew in pew_hits:
             if pew.active == True:
@@ -562,163 +611,11 @@ class Mob(Sprite):
         if not pew_hits:
             self.struck_happened = False
             
-
-        if self.health == 0:
+        if self.health <= 0:
             self.kill()
-            
-        print(self.health)
-        
-class Mob2(Sprite):
-    def __init__(self, game, x, y):
-        self.groups = game.all_sprites, game.all_mob2
-        Sprite.__init__(self, self.groups)
-        self.game = game
-        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        self.image = self.spritesheet.get_image(0,TILESIZE * 2,TILESIZE, TILESIZE)
-        # self.image.set_colorkey(BLACK)
-        self.rect = self.image.get_rect()
-        self.rect.x = x
-        self.rect.y = y
-        self.speed = 150
-        self.vel = vec(0,0)
-        self.pos = vec(x,y) * TILESIZE
-        self.hit_rect = MOB_HIT_RECT.copy()
-        self.current_frame = 0
-        self.last_update = 0
-        self.health = 2
-        self.last_bite = 0
-        self.bite_duration = 250
-        self.struck_happened = False
-        self.facing_right = True
-        self.load_images()
-        
-    def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
-    
-    def animate(self):
-            now = pg.time.get_ticks()
-            # bottom = self.rect.bottom
-            self.image = self.idle_frames[self.current_frame]
-            # self.rect = self.image.get_rect()
-            # self.rect.bottom = bottom
-                
-            bite_hit = pg.sprite.collide_rect(self, self.game.player)
-            if bite_hit:
-                self.current_frame = 1
-                self.last_bite = now
-                
-            if self.current_frame == 1 and now - self.last_bite > self.bite_duration:
-                self.current_frame = 0
-                
-            if self.facing_right == False:
-                self.image = pg.transform.flip(self.image, True, False)
-                
-            
-            pixels = pg.PixelArray(self.image)
-            NEW = (255, 92 - self.agg * 10, 92 - self.agg * 10)
-            pixels.replace(self.OLD, NEW)
-            self.OLD = NEW
-            pixels.close()
-             
-               
-            hit = pg.sprite.spritecollide(self, self.game.all_pews, False)
-            if hit:
-                # pixelarray can change all pixels of one color to another in an image
-                pixels = pg.PixelArray(self.image)
-                # the formula is pixels.replace(old rgb, new rgb)
-                pixels.replace(RED, BLCK)
-                pixels.close()
-            
-            
-                
-            
-                    
-    def sight(self, obj):
-        my_pos = vec(self.rect.center)
-        obj_pos = vec(obj.rect.center)
-        sight_line = obj_pos - my_pos
-        dist = sight_line.length()
-        self.last_seen = vec(0,0)
 
-        if sight_line == (0,0):
-            return True
-        
-        # normalizing stuff gives the simplest version of a vector the direction only
-        sight_dir = sight_line.normalize()
-        check_rect = pg.Rect(0, 0, 4, 4)
-        
-        obj_dist = 0
         
         
-        while obj_dist < dist:
-            current_pos = my_pos + sight_dir * obj_dist
-            check_rect.center = (current_pos.x, current_pos.y)
-            for wall in self.game.all_walls:
-                if check_rect.colliderect(wall.rect):
-                    self.last_seen = current_pos - (sight_dir * 4)
-                    return False
-
-            obj_dist += 4
-
-        return True        
-    
-    def behave(self, obj):
-        food = pg.sprite.spritecollide(self, self.game.all_food, True)
-        if food and self.agg != 0:
-            self.agg -= 1
-        pew = pg.sprite.spritecollide(self, self.game.all_pews, False)
-        if pew:
-            self.agg += 10
-            
-        if self.agg != 0:
-            if self.sight(obj) == True:
-                self.follow(obj)
-                
-        # if self.sight(obj) == False:
-        #     obj.rect.center = self.last_seen
-        #     self.follow(obj)
-    
-    def follow(self, obj):
-        direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
-        if direction.length() > 0:
-            direction = direction.normalize()
-        self.vel = direction
-    
-    def update(self):
-        if self.vel.x < 0:
-            self.facing_right = False
-        
-        else:
-            self.facing_right = True
-            
-        self.animate()
-        
-        # self.follow(self.game.player)
-        self.behave(self.game.player)
-        self.pos += self.vel * self.speed * self.game.dt
-        self.hit_rect.centerx = self.pos.x
-        collide_with_stuff(self, self.game.all_walls, 'x')
-        self.hit_rect.centery = self.pos.y
-        collide_with_stuff(self, self.game.all_walls, 'y')
-        # collide_with_stuff(self, self.game.all_mobs, 'x')
-        # collide_with_stuff(self, self.game.all_mobs, 'y')
-    
-        self.rect.center = self.hit_rect.center
-        
-        pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
-        if pew_hits and self.struck_happened == False:
-            self.health -= 1
-            self.struck_happened = True
-            
-        if not pew_hits:
-            self.struck_happened = False
-            
-
-        if self.health == 0:
-            self.kill()
-            
-        print(self.health)
-
 class Particle(Sprite):
     def __init__(self, game, x, y, cooldown, color):
         self.groups = game.all_sprites, game.all_particles
