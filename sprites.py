@@ -66,7 +66,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = ["F", "F", "F", "F", "F", "F", "F", "F", "F"]
+        self.inventory = ["S", "S", "S", "S", "F", "F", "F", "F", "F"]
         print("player instance created")
         self.load_images()
         
@@ -86,10 +86,10 @@ class Player(Sprite):
             
         if keys2[pg.K_SPACE]:
             if self.inventory != [] and self.inventory[-1] == "S":
-                    shoot_dir = 15
+                    shoot_dir = randint(12, 16)
                     shoot_right = True
                     if self.facing_right == False:
-                        shoot_dir = -15
+                        shoot_dir = randint(-16,-12)
                         shoot_right = False
                     PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
                     self.inventory.remove("S")
@@ -520,14 +520,18 @@ class Mob(Sprite):
         return True        
     
     def behave(self, obj):
+        # this code chunk processess how to change the reputation based on what item the enemy came into contact with
         food = pg.sprite.spritecollide(self, self.game.all_food, True)
         if food:
             self.agg -= 1
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
         for pew in pew_hits:
+            # if the spear was thrown and the enemy was already aggressive
             if pew.active == True and self.agg > 0:
                 self.agg += 2
+            # if the enemy was already passive
             elif pew.active == True and self.agg <= 0 and self.stay_loyal == False:
+                # a loyal enemy does not grow aggressive once passive
                 self.agg += 1
             
         
