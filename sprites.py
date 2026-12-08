@@ -205,7 +205,8 @@ class Player(Sprite):
         
         self.rect.center = self.pos
         
-        self.pos += self.vel + 0.5 * self.acc
+        self.pos.x += self.vel.x + 0.5 * self.acc.x
+        self.pos.y += self.vel.y + 0.5 * self.acc.y * self.game.dt
             
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         if hits:
