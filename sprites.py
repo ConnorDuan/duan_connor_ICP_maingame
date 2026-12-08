@@ -332,8 +332,7 @@ class PewPew(Sprite):
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
-        
-            
+                    
 class Food(Sprite):
     def __init__(self, game, x, y, w, h, pew_vel, right):
         self.groups = game.all_sprites, game.all_food
@@ -642,7 +641,7 @@ class Bug(Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-        self.speed = 160
+        self.speed = 200
         self.vel = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
         self.hit_rect = MOB_HIT_RECT.copy()
@@ -651,7 +650,7 @@ class Bug(Sprite):
         self.facing_right = True
         self.vis_radius = TILESIZE * 3
         self.scramble_timer = 0
-        self.scramble_duration = 1200  # Scramble for 0.6 seconds (600 ms)
+        self.scramble_duration = 800  # Scramble for 0.6 seconds (600 ms)
         self.scramble_speed = 1.3
         self.scramble_vel = vec(0,0)
         self.load_images()
@@ -729,11 +728,17 @@ class Bug(Sprite):
                 push_away = push_away.normalize()
             else:
                 push_away = vec(choice([-1, 1]), choice([-1, 1])).normalize()
+            
+            away_from_player = vec(self.rect.centerx - self.game.player.rect.centerx, self.rect.centery - self.game.player.rect.centery)
+            if away_from_player.length() > 0:
+                away_from_player = away_from_player.normalize()
+            else:
+                away_from_player = vec(0, 0)
 
             # this is where gemini combined the push and the scramble vel
             # 1.5 parts outward push + 1.0 part random spread
             random_spread = vec(uniform(-1, 1), uniform(-1, 1))
-            scramble_dir = (push_away * 1.5 + random_spread).normalize()
+            scramble_dir = (push_away * 1.5 + away_from_player * 1.5 + random_spread).normalize()
             
             self.scramble_vel = scramble_dir * self.scramble_speed
 

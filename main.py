@@ -87,7 +87,7 @@ class Game:
                     Wall(self, col, row)
                 if tile == 'M':
                     Mob(self, col, row)
-                if tile == 'B':
+                if tile == '.':
                     Bug(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
