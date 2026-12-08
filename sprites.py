@@ -3,7 +3,7 @@ from pygame.sprite import Sprite
 from settings import *
 from utils import *
 from os import path
-from random import randint
+from random import uniform, randint, choice
 import math
 
 vec = pg.math.Vector2
@@ -155,9 +155,10 @@ class Player(Sprite):
         # basically if you wanna have different types of enemies
         # you can take the enemies and put them in a list and find the damage taken from each enemy
         
+        
         enemy_groups = [
             (self.game.all_mobs, 2),
-            (self.game.all_mob2, 4)
+            # (self.game.all_mob2, 4)
         ]
 
         if self.inv == False:
@@ -473,7 +474,7 @@ class Mob(Sprite):
             
             
 
-            gb = int(max(0, min(255, ((5 - self.agg) / 7) * 255)))
+            gb = int(max(0, min(200, ((5 - self.agg) / 7) * 255)))
             new_color = (255, gb, gb)
 
             pixels = pg.PixelArray(self.image)
@@ -539,6 +540,10 @@ class Mob(Sprite):
             self.att = False
             self.follow(self.game.player)
             
+            
+        # prompted Gemini: is there a way to only keep the first seen mob
+        # instead of always chosing between several mobs every frame
+        # I also used this in the Bug class
         elif self.agg <= 2:
             self.att = False
             seen_mob = next(
@@ -617,9 +622,153 @@ class Mob(Sprite):
             
         if self.health <= 0:
             self.kill()
+            
+class Bug(Sprite):
+    def __init__(self, game, x, y):
+        self.groups = game.all_sprites, game.all_bugs
+        Sprite.__init__(self, self.groups)
+        self.game = game
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        self.image = self.spritesheet.get_image(0,TILESIZE * 2,TILESIZE, TILESIZE)
+        # self.image.set_colorkey(BLACK)
+        self.rect = self.image.get_rect()
+        self.rect.x = x
+        self.rect.y = y
+        self.speed = 160
+        self.vel = vec(0,0)
+        self.pos = vec(x,y) * TILESIZE
+        self.hit_rect = MOB_HIT_RECT.copy()
+        self.current_frame = 0
+        self.last_update = 0
+        self.facing_right = True
+        self.vis_radius = TILESIZE * 3
+        self.scramble_timer = 0
+        self.scramble_duration = 1200  # Scramble for 0.6 seconds (600 ms)
+        self.scramble_speed = 1.3
+        self.scramble_vel = vec(0,0)
+        self.load_images()
+        
+    def load_images(self):
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
+    
+    def animate(self):
+            now = pg.time.get_ticks()
+            # bottom = self.rect.bottom
+            self.image = self.idle_frames[self.current_frame]
+            # self.rect = self.image.get_rect()
+            # self.rect.bottom = bottom
+            if self.facing_right == False:
+                self.image = pg.transform.flip(self.image, True, False)
+                    
+    def sight(self, obj):
+        my_pos = vec(self.rect.center)
+        obj_pos = vec(obj.rect.center)
+        sight_line = obj_pos - my_pos
+        dist = sight_line.length()
+        self.last_seen = vec(0,0)
+        
+        if dist > self.vis_radius:
+            return False
 
+        if dist == 0:
+            return True
+        
+        # normalizing stuff gives the simplest version of a vector the direction only
+        sight_dir = sight_line.normalize()
+        check_rect = pg.Rect(0, 0, 4, 4)
+        
+        obj_dist = 0
         
         
+        while obj_dist < dist:
+            current_pos = my_pos + sight_dir * obj_dist
+            check_rect.center = (current_pos.x, current_pos.y)
+            for wall in self.game.all_walls:
+                if check_rect.colliderect(wall.rect):
+                    self.last_seen = current_pos - (sight_dir * 4)
+                    return False
+
+            obj_dist += 4
+
+        return True
+    
+    def behave(self, obj):
+        seen_mob = next(
+            (mob for mob in self.game.all_mobs if mob is not self and self.sight(mob)),
+            None
+        )
+        
+        if seen_mob:
+            self.run(seen_mob)
+        else:
+            self.run(obj)
+                
+    def run(self, obj):
+        
+        now = pg.time.get_ticks()
+        wall_hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
+
+        if wall_hits and now - self.scramble_timer > self.scramble_duration:
+            self.scramble_timer = now
+            wall = wall_hits[0]  # Get the wall we just hit
+            
+            # prompted Gemini: how can i push the vector away from the wall
+            # so the scramble does not seem parallel to th walls
+            push_away = vec(self.rect.centerx - wall.rect.centerx, 
+                            self.rect.centery - wall.rect.centery)
+            
+            if push_away.length() > 0:
+                push_away = push_away.normalize()
+            else:
+                push_away = vec(choice([-1, 1]), choice([-1, 1])).normalize()
+
+            # this is where gemini combined the push and the scramble vel
+            # 1.5 parts outward push + 1.0 part random spread
+            random_spread = vec(uniform(-1, 1), uniform(-1, 1))
+            scramble_dir = (push_away * 1.5 + random_spread).normalize()
+            
+            self.scramble_vel = scramble_dir * self.scramble_speed
+
+
+        if now - self.scramble_timer < self.scramble_duration:
+            self.vel = self.scramble_vel
+        else:
+            direction = vec(self.rect.centerx - obj.rect.centerx, self.rect.centery - obj.rect.centery)
+            if direction.length() > 0:
+                direction = direction.normalize()
+            self.vel = direction
+
+                
+    def update(self):
+        if self.vel.x < 0:
+            self.facing_right = False
+        
+        else:
+            self.facing_right = True
+            
+        self.animate()
+        
+        # self.follow(self.game.player)
+        self.behave(self.game.player)
+        self.pos += self.vel * self.speed * self.game.dt
+        self.hit_rect.centerx = self.pos.x
+        collide_with_stuff(self, self.game.all_walls, 'x')
+        self.hit_rect.centery = self.pos.y
+        collide_with_stuff(self, self.game.all_walls, 'y')
+        # collide_with_stuff(self, self.game.all_mobs, 'x')
+        # collide_with_stuff(self, self.game.all_mobs, 'y')
+    
+        self.rect.center = self.hit_rect.center
+                
+        pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
+        for pew in pew_hits:
+            if pew.active == True:
+                self.kill()
+                
+        mob_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
+        if mob_hits:
+            self.kill()
+ 
 class Particle(Sprite):
     def __init__(self, game, x, y, cooldown, color):
         self.groups = game.all_sprites, game.all_particles

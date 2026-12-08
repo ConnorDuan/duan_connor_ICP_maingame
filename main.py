@@ -71,7 +71,7 @@ class Game:
         self.all_sprites = pg.sprite.Group()
         self.all_walls = pg.sprite.Group()
         self.all_mobs = pg.sprite.Group()
-        self.all_mob2 = pg.sprite.Group()
+        self.all_bugs = pg.sprite.Group()
         self.all_coins = pg.sprite.Group()
         self.all_particles = pg.sprite.Group()
         self.all_tiles = pg.sprite.Group()
@@ -87,8 +87,8 @@ class Game:
                     Wall(self, col, row)
                 if tile == 'M':
                     Mob(self, col, row)
-                if tile == '2':
-                    Mob2(self, col, row)
+                if tile == 'B':
+                    Bug(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
                 if tile == 'F':
