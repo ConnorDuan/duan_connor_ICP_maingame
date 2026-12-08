@@ -4,7 +4,6 @@ from settings import *
 from utils import *
 from os import path
 from random import uniform, randint, choice
-import math
 
 vec = pg.math.Vector2
 
@@ -80,9 +79,13 @@ class Player(Sprite):
         if keys[pg.K_RIGHT]:
             self.acc.x = PLAYER_ACC
             self.facing_right = True
+        
+        # else:
+        #     self.vel.x *= 0.8
             
         if keys[pg.K_UP] and self.jumping == False:
             self.vel.y = -PLAYER_JUMP_ACC
+            self.jumping = True
             
         if keys2[pg.K_SPACE]:
             if self.inventory != [] and self.inventory[-1] == "S":
@@ -112,6 +115,8 @@ class Player(Sprite):
             if food:
                 food[0].kill()
                 self.inventory.append("F")
+        
+        
                 
     def load_images(self):
         self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,0, TILESIZE,TILESIZE)]
@@ -186,31 +191,21 @@ class Player(Sprite):
         self.vel.x += self.acc.x * self.game.dt
         self.vel.y += self.acc.y * self.game.dt
         
-        max_fall_speed = TILESIZE / max(self.game.dt, 0.001)
-        self.vel.y = min(self.vel.y, max_fall_speed)
+        # max_fall_speed = 10
+        # self.vel.y = min(self.vel.y, max_fall_speed)
         
-        if abs(self.vel.x) < 0.1:
+        if abs(self.vel.x) < 0.5:
               self.vel.x = 0
-        if abs(self.vel.y) < 0.1:
-              self.vel.y = 0
+        # if abs(self.vel.y) < 0.5:
+        #       self.vel.y = 0
         
-        self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
+        # self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
         
         floor_hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
         
-        if floor_hits and self.vel.y >= 0:
-            self.jumping = False
-        elif floor_hits != True:
-            self.jumping = True
-        
         self.rect.center = self.pos
         
-        # self.pos += self.vel * self.game.dt
-        
         self.pos += self.vel + 0.5 * self.acc
-        
-        # if self.vel.y == 0:
-        #     self.jumping = False
             
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         if hits:
@@ -228,6 +223,17 @@ class Player(Sprite):
         self.hit_rect.centery = self.pos.y
         collide_with_stuff(self, self.game.all_walls, 'y')
         self.rect.center = self.hit_rect.center
+
+        self.pos = vec(self.hit_rect.center)
+        self.rect.center = self.hit_rect.center
+
+        foot_rect = pg.Rect(self.hit_rect.left + 2, self.hit_rect.bottom, self.hit_rect.width - 4, 2)
+        floor_hits = [w for w in self.game.all_walls if foot_rect.colliderect(w.rect)]
+
+        if floor_hits:
+            self.jumping = False
+        elif not floor_hits:
+            self.jumping = True
         
         self.check_health()
         if self.health <= 0:
@@ -308,8 +314,8 @@ class PewPew(Sprite):
         self.rect.y += self.vel_y
         
     def states(self):
+        self.active = False
         if self.stuck == True:
-            self.active = False
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
@@ -325,6 +331,7 @@ class PewPew(Sprite):
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
+        
             
 class Food(Sprite):
     def __init__(self, game, x, y, w, h, pew_vel, right):
@@ -765,7 +772,7 @@ class Bug(Sprite):
             if pew.active == True:
                 self.kill()
                 
-        mob_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
+        mob_hits = pg.sprite.spritecollide(self, self.game.all_mobs, False)
         if mob_hits:
             self.kill()
  
