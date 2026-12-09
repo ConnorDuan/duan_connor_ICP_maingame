@@ -4,6 +4,7 @@ from settings import *
 from utils import *
 from os import path
 from random import uniform, randint, choice
+from itertools import chain
 
 vec = pg.math.Vector2
 
@@ -65,7 +66,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = ["S", "S", "S", "S", "F", "F", "F", "F", "F"]
+        self.inventory = []
         print("player instance created")
         self.load_images()
         
@@ -115,6 +116,11 @@ class Player(Sprite):
             if food:
                 food[0].kill()
                 self.inventory.append("F")
+                
+            bug = pg.sprite.spritecollide(self, self.game.all_bugs, False)
+            if bug:
+                bug[0].kill()
+                self.inventory.append("F")
         
         
                 
@@ -126,7 +132,7 @@ class Player(Sprite):
         if not self.jumping and not self.moving:
             # this determines when to update the screen
             self.image = self.idle_frames[self.current_frame]
-            if self.facing_right == True:
+            if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             
             if now - self.last_update > 350:
@@ -183,7 +189,7 @@ class Player(Sprite):
         
     def update(self):
         
-        self.acc = vec(0,20)
+        self.acc = vec(0,30)
         self.get_keys()
         self.animate()
         
@@ -201,12 +207,13 @@ class Player(Sprite):
         
         # self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
         
-        floor_hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
-        
         self.rect.center = self.pos
         
         self.pos.x += self.vel.x + 0.5 * self.acc.x
         self.pos.y += self.vel.y + 0.5 * self.acc.y * self.game.dt
+    
+        # self.pos.x += self.vel.x + 0.5 * self.acc.x
+        # self.pos.y += self.vel.y + 0.5 * self.acc.y * self.game.dt
             
         hits = pg.sprite.spritecollide(self, self.game.all_coins, True)
         if hits:
@@ -542,26 +549,23 @@ class Mob(Sprite):
                 # a loyal enemy does not grow aggressive once passive
                 self.agg += 1
             
-        
-        if self.agg <= 0 and self.agg > 2:
-            self.att = False
-            self.follow(self.game.player)
             
-            
-        # prompted Gemini: is there a way to only keep the first seen mob
+        # prompted Gemini: is there a way to keep a list of every thing seen and pick the object first seen
         # instead of always chosing between several mobs every frame
-        # I also used this in the Bug class
-        elif self.agg <= 2:
+        # I used a similar method like this in the Bug class
+        if self.agg <= 0:
             self.att = False
-            seen_mob = next(
-                (mob for mob in self.game.all_mobs if mob is not self and self.sight(mob)),
-                None
+            other_mobs = (mob for mob in self.game.all_mobs if mob is not self)
+            candidates = chain(self.game.all_bugs, other_mobs, [self.game.player])
+
+            seen_target = next(
+                (target for target in candidates if self.sight(target)),
+                None,
             )
             
-            if seen_mob:
-                self.follow(seen_mob)
-            else:
-                self.follow(self.game.player)
+            if seen_target:
+                self.follow(seen_target)
+            
         
         elif self.agg > 0:
             self.att = True

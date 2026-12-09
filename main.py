@@ -87,7 +87,7 @@ class Game:
                     Wall(self, col, row)
                 if tile == 'M':
                     Mob(self, col, row)
-                if tile == '.':
+                if tile == 'B':
                     Bug(self, col, row)
                 if tile == 'C':
                     Coin(self, col, row)
@@ -138,7 +138,7 @@ class Game:
     def draw(self):
         self.screen.fill(WHITE)
         self.all_sprites.draw(self.screen)
-        # self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, WHITE, WIDTH/2, HEIGHT/4)
+        self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, RED, WIDTH/2, HEIGHT/4)
         
         self.draw_text(f"HP : {self.player.health}", 15, BLCK, WIDTH/12, 25)
         # self.draw_text(f"SPEARS : {self.player.ammo}", 15, WHITE, WIDTH/12, HEIGHT/12)
