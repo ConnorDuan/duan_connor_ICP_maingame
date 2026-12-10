@@ -1,6 +1,6 @@
 import pygame as pg
 
-WIDTH = 1024
+WIDTH = 1200
 HEIGHT = 768
 TILESIZE = 32
 FPS = 80

@@ -108,7 +108,8 @@ class Game:
         pg.mixer.music.play(loops=-1)
 
     def run(self):
-        while self.running:
+        self.playing = True
+        while self.playing:
             # sets the delta time property and runs the tick function at FPS/1000
             self.dt = self.clock.tick(FPS) / 1000
             self.events() # this gets player input
@@ -130,6 +131,8 @@ class Game:
     def update(self):
         # updates all groups of sprites by calling their update function
         self.all_sprites.update()
+        if self.player.dead == True:
+            self.playing = False
 
     def draw_text(self, text, size, color, x, y):
         font_name = pg.font.match_font('arial')
@@ -187,7 +190,6 @@ class Game:
             self.respawn_timer += self.dt
             if self.respawn_timer > self.respawn_cooldown:
                 self.respawn_timer = 0
-                spawn_count = randint(1,4)
                 
                 safe_len = 2
                 safe_spawns = []
@@ -196,15 +198,17 @@ class Game:
                     if (spawn_pos - self.player.pos).length() > safe_len:
                         safe_spawns.append((col,row))
                 spot = choice(safe_spawns)
-                batch = randint(1,4)
+                batch = randint(1,2)
 
                 col, row = spot
                 for _ in range(batch):
                     roll = randint(1, 100)  
                     if roll < 70:         
                         Bug(self, col, row)
-                    elif roll <= 100:
+                    elif roll <= 100 and len(self.all_mobs) < 3:
                         Mob(self, col, row)
+                    else:
+                        Bug(self,col,row)
         
             
             

@@ -67,6 +67,7 @@ class Player(Sprite):
         self.inv_duration = 60
         self.coins = 0
         self.inventory = ["S"]
+        self.dead = False
         print("player instance created")
         self.load_images()
         
@@ -245,6 +246,7 @@ class Player(Sprite):
         
         self.check_health()
         if self.health <= 0:
+            self.dead = True
             self.kill()
            
 class PewPew(Sprite):
