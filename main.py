@@ -22,6 +22,7 @@ from os import path
 from settings import *
 from sprites import *
 from utils import *
+from random import randint, choice
 
 
 # the game class a blueprint for the whole game, it does not run the game, you gotta instantiate stuff to use them
@@ -112,6 +113,7 @@ class Game:
             self.dt = self.clock.tick(FPS) / 1000
             self.events() # this gets player input
             self.update() # this updates the game
+            self.spawn_controller()
             self.draw() # this draws sprites
     
     def events(self):
@@ -185,17 +187,27 @@ class Game:
             self.respawn_timer += self.dt
             if self.respawn_timer > self.respawn_cooldown:
                 self.respawn_timer = 0
-    
-    def spawn_batch(self, count=2):
-    for _ in range(count):
-        spot = self.get_safe_spawn_point()
-        if not spot:
-            break
-        col, row = spot
-        if random.random() < 0.65:
-            Mob(self, col, row)
-        else:
-            Bug(self, col, row)
+                spawn_count = randint(1,4)
+                
+                safe_len = 2
+                safe_spawns = []
+                for col, row in self.spawn_pts:
+                    spawn_pos = vec(col * TILESIZE, row * TILESIZE)
+                    if (spawn_pos - self.player.pos).length() > safe_len:
+                        safe_spawns.append((col,row))
+                spot = choice(safe_spawns)
+                batch = randint(1,4)
+
+                col, row = spot
+                for _ in range(batch):
+                    roll = randint(1, 100)  
+                    if roll < 70:         
+                        Bug(self, col, row)
+                    elif roll <= 100:
+                        Mob(self, col, row)
+        
+            
+            
         
         
         

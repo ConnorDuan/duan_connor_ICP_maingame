@@ -488,22 +488,22 @@ class Mob(Sprite):
             
             
 
-            gb = int(max(0, min(200, ((5 - self.agg) / 7) * 255)))
-            new_color = (255, gb, gb)
+            # gb = int(max(0, min(200, ((5 - self.agg) / 7) * 255)))
+            # new_color = (255, gb, gb)
 
-            pixels = pg.PixelArray(self.image)
-            pixels.replace(self.current_color, new_color, distance = 0.25)
-            pixels.close()
+            # pixels = pg.PixelArray(self.image)
+            # pixels.replace(self.current_color, new_color, distance = 0.25)
+            # pixels.close()
             
-            self.current_color = new_color
+            # self.current_color = new_color
                 
             
-            if self.struck_happened == True:
-                # pixelarray can change all pixels of one color to another in an image
-                pixels = pg.PixelArray(self.image)
-                # the formula is pixels.replace(old rgb, new rgb)
-                pixels.replace(RED, BLCK)
-                pixels.close()
+            # if self.struck_happened == True:
+            #     # pixelarray can change all pixels of one color to another in an image
+            #     pixels = pg.PixelArray(self.image)
+            #     # the formula is pixels.replace(old rgb, new rgb)
+            #     pixels.replace(RED, BLCK)
+            #     pixels.close()
                     
     def sight(self, obj):
         my_pos = vec(self.rect.center)
@@ -556,7 +556,7 @@ class Mob(Sprite):
         if self.agg <= 0:
             self.att = False
             other_mobs = (mob for mob in self.game.all_mobs if mob is not self)
-            candidates = chain(self.game.all_bugs, other_mobs, [self.game.player])
+            candidates = chain(self.game.all_bugs, self.game.all_food, other_mobs, [self.game.player])
 
             seen_target = next(
                 (target for target in candidates if self.sight(target)),
@@ -569,8 +569,15 @@ class Mob(Sprite):
         
         elif self.agg > 0:
             self.att = True
-            if self.sight(self.game.player) == True:
-                self.follow(self.game.player)
+            candidates = chain([self.game.player], self.game.all_bugs, self.game.all_food)
+            
+            seen_target = next(
+                (target for target in candidates if self.sight(target)),
+                None,
+            )
+            
+            if seen_target:
+                self.follow(seen_target)
                 
     def follow(self, obj):
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
