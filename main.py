@@ -97,7 +97,7 @@ class Game:
                 if tile == 'C':
                     Coin(self, col, row)
                 if tile == 'F':
-                    Food(self, col, row, TILESIZE/4, TILESIZE/4, vec(0, 0), True)
+                    Frog(self, col, row)
                 if tile == '2':
                     self.spawn_pts.append((col,row))
         for row, tiles in enumerate(self.map.data):
