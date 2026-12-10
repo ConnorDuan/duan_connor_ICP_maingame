@@ -66,7 +66,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = []
+        self.inventory = ["S"]
         print("player instance created")
         self.load_images()
         

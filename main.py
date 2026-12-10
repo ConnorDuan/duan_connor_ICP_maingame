@@ -37,6 +37,10 @@ class Game:
         self.playing = True
         self.score = 0
         self.highscore = 0
+        self.respawn_thresh = 4
+        self.respawn_cooldown = 4
+        self.respawn_timer = 0
+        self.spawn_pts = []
 
     def load_data(self, map):
         self.game_dir = path.dirname(__file__)
@@ -93,9 +97,8 @@ class Game:
                     Coin(self, col, row)
                 if tile == 'F':
                     Food(self, col, row, TILESIZE/4, TILESIZE/4, vec(0, 0), True)
-                # if tile == 'I':
-                #     f = FloorTile(self, col, row, CYAN)
-                #     f.variant = "ice"
+                if tile == '2':
+                    self.spawn_pts.append((col,row))
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == 'P':
@@ -157,10 +160,50 @@ class Game:
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer
         pg.display.flip()
 
+    def show_start_screen(self):
+        waiting = True
+        while waiting and self.running:
+            self.clock.tick(FPS)   
+           
+            for event in pg.event.get():
+                if event.type == pg.QUIT:
+                    self.running = False
+                    waiting = False
+                keys2 = pg.key.get_just_pressed()
+                if keys2[pg.K_RETURN]:
+                    waiting = False
+
+            self.screen.fill(BLCK)
+            self.draw_text("SURVIVAL GAME", 48, WHITE, WIDTH / 2, HEIGHT / 4)
+            self.draw_text(f"High Score: {self.highscore}", 24, WHITE, WIDTH / 2, HEIGHT / 2)
+            self.draw_text("Press ENTER to play", 20, WHITE, WIDTH / 2, HEIGHT * 2 / 3)
+            pg.display.flip()
+        
+    def spawn_controller(self):
+        population = len(self.all_mobs) + len(self.all_bugs)
+        if population < self.respawn_thresh:
+            self.respawn_timer += self.dt
+            if self.respawn_timer > self.respawn_cooldown:
+                self.respawn_timer = 0
+    
+    def spawn_batch(self, count=2):
+    for _ in range(count):
+        spot = self.get_safe_spawn_point()
+        if not spot:
+            break
+        col, row = spot
+        if random.random() < 0.65:
+            Mob(self, col, row)
+        else:
+            Bug(self, col, row)
+        
+        
+        
 if __name__ == "__main__":
     g = Game()
 
 while g.running:
+    g.show_start_screen()
     g.new()
     g.run()
 
