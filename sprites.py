@@ -109,17 +109,18 @@ class Player(Sprite):
                     
         if keys2[pg.K_DOWN]:
             pew = pg.sprite.spritecollide(self, self.game.all_pews, False)
+            food = pg.sprite.spritecollide(self, self.game.all_food, False)
+            bug = pg.sprite.spritecollide(self, self.game.all_bugs, False)
+            
             if pew:
                 pew[0].kill()
                 self.inventory.append("S")
                 
-            food = pg.sprite.spritecollide(self, self.game.all_food, False)
-            if food:
+            elif food:
                 food[0].kill()
                 self.inventory.append("F")
                 
-            bug = pg.sprite.spritecollide(self, self.game.all_bugs, False)
-            if bug:
+            elif bug:
                 bug[0].kill()
                 self.inventory.append("F")
             

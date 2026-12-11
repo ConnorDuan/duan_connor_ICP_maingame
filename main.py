@@ -38,7 +38,7 @@ class Game:
         self.playing = True
         self.score = 0
         self.highscore = 0
-        self.respawn_thresh = 4
+        self.respawn_thresh = 6
         self.respawn_cooldown = 4
         self.respawn_timer = 0
         self.spawn_pts = []
@@ -199,11 +199,13 @@ class Game:
                     spawn_pos = vec(col * TILESIZE, row * TILESIZE)
                     if (spawn_pos - self.player.pos).length() > safe_len:
                         safe_spawns.append((col,row))
-                spot = choice(safe_spawns)
+                
                 batch = randint(1,2)
 
-                col, row = spot
+                
                 for _ in range(batch):
+                    spot = choice(safe_spawns)
+                    col, row = spot
                     roll = randint(1, 100)  
                     if roll < 70:         
                         Bug(self, col, row)
