@@ -111,7 +111,9 @@ class Game:
         self.playing = True
         while self.playing:
             # sets the delta time property and runs the tick function at FPS/1000
-            self.dt = self.clock.tick(FPS) / 1000
+            # self.dt = self.clock.tick(FPS) / 1000
+            raw_dt = self.clock.tick(FPS) / 1000.0   # or clock.tick(60) / 1000.0
+            self.dt = min(raw_dt, 0.05)
             self.events() # this gets player input
             self.update() # this updates the game
             self.spawn_controller()
@@ -179,7 +181,7 @@ class Game:
                     waiting = False
 
             self.screen.fill(BLCK)
-            self.draw_text("SURVIVAL GAME", 48, WHITE, WIDTH / 2, HEIGHT / 4)
+            self.draw_text("SURVIVAL THE PIT", 48, WHITE, WIDTH / 2, HEIGHT / 4)
             self.draw_text(f"High Score: {self.highscore}", 24, WHITE, WIDTH / 2, HEIGHT / 2)
             self.draw_text("Press ENTER to play", 20, WHITE, WIDTH / 2, HEIGHT * 2 / 3)
             pg.display.flip()

@@ -122,6 +122,11 @@ class Player(Sprite):
             if bug:
                 bug[0].kill()
                 self.inventory.append("F")
+            
+            elif "F" in self.inventory:
+                self.inventory.remove("F")
+                self.health += 1
+                
         
         
                 
@@ -190,28 +195,25 @@ class Player(Sprite):
         
     def update(self):
         
-        self.acc = vec(0,30)
+        
+        
+        dt = self.game.dt
+        
+        self.acc = vec(0,0.4)
         self.get_keys()
         self.animate()
         
         self.acc.x += self.vel.x * self.cofric
-        self.vel.x += self.acc.x * self.game.dt
-        self.vel.y += self.acc.y * self.game.dt
-        
-        # max_fall_speed = 10
-        # self.vel.y = min(self.vel.y, max_fall_speed)
-        
-        if abs(self.vel.x) < 0.5:
-              self.vel.x = 0
-        # if abs(self.vel.y) < 0.5:
-        #       self.vel.y = 0
-        
-        # self.pos += self.vel * self.game.dt + 0.5 * self.acc * (self.game.dt ** 2)
+        self.vel.x += self.acc.x
+        self.vel.y += self.acc.y
+
+        if abs(self.vel.x) < 0.2:
+            self.vel.x = 0
+
+        self.pos.x += self.vel.x + 0.5 * self.acc.x
+        self.pos.y += self.vel.y + 0.5 * self.acc.y
         
         self.rect.center = self.pos
-        
-        self.pos.x += self.vel.x + 0.5 * self.acc.x
-        self.pos.y += self.vel.y + 0.5 * self.acc.y * self.game.dt
     
         # self.pos.x += self.vel.x + 0.5 * self.acc.x
         # self.pos.y += self.vel.y + 0.5 * self.acc.y * self.game.dt
@@ -244,6 +246,7 @@ class Player(Sprite):
         elif not floor_hits:
             self.jumping = True
         
+        print("pos:", self.pos, "hit_rect:", self.hit_rect.center, "rect:", self.rect.center, "hp:", self.health)
         self.check_health()
         if self.health <= 0:
             self.dead = True
@@ -259,7 +262,7 @@ class PewPew(Sprite):
         
         spear_height = int(TILESIZE * 0.75)
         # spear_y_offset = TILESIZE + int(TILESIZE * 2)
-        self.image = self.spritesheet.get_image(0, TILESIZE * 3, TILESIZE, spear_height)
+        self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, spear_height)
         self.image.set_colorkey(BLACK)
 
 
@@ -329,7 +332,7 @@ class PewPew(Sprite):
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
-            self.image = self.spritesheet.get_image(TILESIZE, TILESIZE * 3, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(TILESIZE, TILESIZE * 4, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
@@ -337,7 +340,7 @@ class PewPew(Sprite):
         if self.thrown == True:
             self.active = True
             self.acc = vec(7,10)
-            self.image = self.spritesheet.get_image(0, TILESIZE * 3, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
@@ -350,7 +353,7 @@ class Food(Sprite):
         
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         food_height = int(TILESIZE * 0.75)      
-        self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, food_height)
+        self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, food_height)
         self.image.set_colorkey(BLACK)
 
 
@@ -418,14 +421,14 @@ class Food(Sprite):
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
-            self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
             
         if self.thrown == True:
             self.acc = vec(7,20)
-            self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
@@ -436,7 +439,7 @@ class Frog(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        self.image = self.spritesheet.get_image(0,TILESIZE,TILESIZE, TILESIZE)
+        self.image = self.spritesheet.get_image(0,TILESIZE * 2,TILESIZE, TILESIZE)
         # self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
         self.rect.x = x
@@ -475,7 +478,7 @@ class Frog(Sprite):
         self.current_color = (255, 92, 92)
         
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
     
     def animate(self):
             now = pg.time.get_ticks()
@@ -578,10 +581,22 @@ class Frog(Sprite):
                 self.last_lunge = now
                 self.vel = vec(0, 0)
                 return
+            
+        other_mobs = (mob for mob in self.game.all_mobs if mob is not self)
+        candidates = chain([self.game.player], self.game.all_bugs, self.game.all_food, other_mobs)
 
-        dist = (vec(obj.rect.center) - vec(self.rect.center)).length()
-        if dist <= self.lunge_range and self.sight(obj) and now - self.last_lunge >= self.lunge_cooldown:
-            self.lunge(obj)
+        seen_target = next(
+            (target for target in candidates if self.sight(target)),
+            None,
+        )
+        
+        if seen_target is None:
+            self.vel = vec(0, 0)
+            return
+
+        dist = (vec(seen_target.rect.center) - vec(self.rect.center)).length()
+        if dist <= self.lunge_range and self.sight(seen_target) and now - self.last_lunge >= self.lunge_cooldown:
+            self.lunge(seen_target)
         else:
             self.vel = vec(0, 0)
                 
@@ -692,6 +707,8 @@ class Mob(Sprite):
         self.facing_right = True
         self.load_images()
         self.current_color = (255, 92, 92)
+        self.wander_timer = 0
+        self.wander_cooldown = 1000
         
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
@@ -794,6 +811,9 @@ class Mob(Sprite):
             
             if seen_target:
                 self.follow(seen_target)
+                
+            else:
+                self.wander()
             
         
         elif self.agg > 0:
@@ -807,6 +827,23 @@ class Mob(Sprite):
             
             if seen_target:
                 self.follow(seen_target)
+                
+            else:
+                self.wander()
+    
+    def wander(self):
+        now = pg.time.get_ticks()
+        if now - self.wander_timer >= self.wander_cooldown:
+            self.wander_timer = now
+            self.wander_cooldown = randint(700, 1400)
+            if randint(0, 3) == 0:
+                self.vel = vec(0, 0)
+            else:
+                # learned from gemini that unifrom picks a random angle in a full circle
+                angle = uniform(0, 360)
+                self.vel = vec(0.5, 0).rotate(angle)
+                
+        
                 
     def follow(self, obj):
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
@@ -876,7 +913,7 @@ class Bug(Sprite):
         Sprite.__init__(self, self.groups)
         self.game = game
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        self.image = self.spritesheet.get_image(0,TILESIZE * 2,TILESIZE, TILESIZE)
+        self.image = self.spritesheet.get_image(0,TILESIZE * 3,TILESIZE, TILESIZE)
         # self.image.set_colorkey(BLACK)
         self.rect = self.image.get_rect()
         self.rect.x = x
@@ -896,7 +933,7 @@ class Bug(Sprite):
         self.load_images()
         
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 3, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 3, TILESIZE,TILESIZE)]
     
     def animate(self):
             now = pg.time.get_ticks()
