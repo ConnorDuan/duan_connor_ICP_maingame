@@ -7,6 +7,11 @@ from random import uniform, randint, choice
 from itertools import chain
 
 vec = pg.math.Vector2
+color = pg.Color
+
+# asked gemini to help me write the math for a lerp function that can find a number step toward another
+def larp(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
 
 # create player class with Sprite as super Class
 
@@ -124,7 +129,7 @@ class Player(Sprite):
                 bug[0].kill()
                 self.inventory.append("F")
             
-            elif "F" in self.inventory:
+            elif "F" in self.inventory and self.health < 5:
                 self.inventory.remove("F")
                 self.health += 1
                 
@@ -476,7 +481,16 @@ class Frog(Sprite):
         self.struck_happened = False
         self.facing_right = True
         self.load_images()
-        self.current_color = (255, 92, 92)
+        # self.current_color = pg.Color(119, 128, 136)
+        # # self.camo = (0,0,0)
+        # self.caming = False
+        # base_frame = self.image.copy().convert_alpha()
+        # # w, h = base_frame.get_size()
+        # # for px in range(w):
+        # #     for py in range(h):
+        # #         c = base_frame.get_at((px, py))
+        # #         if (c.r, c.g, c.b) == (255, 255, 0):
+        # #             base_frame.set_at((px, py), (0, 0, 0, 0))
         
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
@@ -499,6 +513,46 @@ class Frog(Sprite):
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
                 
+                
+            # base_frame = self.image.copy()
+            # base_frame.set_colorkey((255, 255, 0))
+            
+            # if self.vel == (0,0):
+            #     self.caming = True 
+                
+                
+            # elif self.vel != (0,0):
+            #     self.caming = False
+                
+            # bg = self.game.bg_surface
+            # x = round(self.pos.x)
+            # y = round(self.pos.y)
+            
+            # color = bg.get_at((x, y))
+            # # rgb = (color.r, color.g, color.b)
+            
+            # # gemini helped me write this line to prevent a bug
+            # t = min(10.0, 30.0 * self.game.dt)
+            
+            # # r_camo = color.r - self.current_color.r
+            # # g_camo = color.g - self.current_color.g
+            # # b_camo = color.b - self.current_color.b
+            
+            # r_change = round(lerp(self.current_color.r, color.r, t))
+            # g_change = round(lerp(self.current_color.g, color.g, t))
+            # b_change = round(lerp(self.current_color.b, color.b, t))
+            
+            # if self.caming == True:
+            #     self.current_color.r = r_change
+            #     self.current_color.g = g_change
+            #     self.current_color.b = b_change
+            #     self.caming = False
+                
+            # tint_layer = pg.Surface(base_frame.get_size(), pg.SRCALPHA)
+            # tint_layer.fill((self.current_color.r, self.current_color.g, self.current_color.b, 255))
+            # base_frame.blit(tint_layer, (0, 0), special_flags=pg.BLEND_RGBA_MULT)
+            # self.image = base_frame
+            
             
             
 
@@ -600,7 +654,13 @@ class Frog(Sprite):
             self.lunge(seen_target)
         else:
             self.vel = vec(0, 0)
-                
+            
+    def follow(self, obj):
+        direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
+        if direction.length() > 0:
+            direction = direction.normalize()
+        self.vel = direction
+            
     def lunge(self, obj):
         now = pg.time.get_ticks()
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
@@ -619,9 +679,12 @@ class Frog(Sprite):
     
     def update(self):
         if self.agg > 0:
-            self.speed = self.base_speed + self.agg * 15
+            self.speed = self.base_speed + self.agg * 5
         if self.vel.x < 0:
             self.facing_right = False
+            
+        elif self.vel.x == 0:
+            self.instantiated = choice([True, False])
         
         else:
             self.facing_right = True
@@ -926,7 +989,7 @@ class Bug(Sprite):
         self.current_frame = 0
         self.last_update = 0
         self.facing_right = True
-        self.vis_radius = TILESIZE * 3
+        self.vis_radius = TILESIZE * 5
         self.scramble_timer = 0
         self.scramble_duration = 800  # Scramble for 0.6 seconds (600 ms)
         self.scramble_speed = 1.3
@@ -1090,13 +1153,18 @@ class Particle(Sprite):
         self.rect.y = self.pos.y
     
 class Wall(Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, angle):
         self.groups = game.all_sprites, game.all_walls
         Sprite.__init__(self, self.groups)
         self.game = game
-        self.image = pg.Surface((TILESIZE, TILESIZE))
-        self.image.fill(LIGHT_GRAY)
+        # self.image = pg.Surface((TILESIZE, TILESIZE))
+        self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
+        base_image = self.spritesheet.get_image(TILESIZE,TILESIZE * 5,TILESIZE, TILESIZE)
+        # self.image.set_colorkey(BLACK)
+        self.image = pg.transform.rotate(base_image, angle)
         self.rect = self.image.get_rect()
+        # self.image.fill(LIGHT_GRAY)
+        # self.rect = self.image.get_rect()
         self.vel = vec(0,0) 
         self.pos = vec(x,y) * TILESIZE
         self.rect.center = self.pos

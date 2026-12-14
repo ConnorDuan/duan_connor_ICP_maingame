@@ -71,6 +71,8 @@ class Game:
 
     def new(self):
         self.load_data('level1.txt')
+        self.bg_surface = pg.Surface((WIDTH, HEIGHT))
+        self.bg_surface.fill((25, 25, 35))
 
         # instantiates each group of sprites
         self.all_sprites = pg.sprite.Group()
@@ -89,7 +91,17 @@ class Game:
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == '1':
-                    Wall(self, col, row)
+                    # i added this inside the wall sprite to take and angle so the walls dont always face upward
+                    
+                    if col == 0:
+                        angle = -90    
+                    elif col == len(tiles) - 1:
+                        angle = 90     
+                    elif row == len(self.map.data) - 1:
+                        angle = 0 
+                    else:
+                        angle = 0  
+                    Wall(self, col, row, angle)
                 if tile == 'M':
                     Mob(self, col, row)
                 if tile == 'B':
@@ -100,6 +112,11 @@ class Game:
                     Frog(self, col, row)
                 if tile == '2':
                     self.spawn_pts.append((col,row))
+                if tile != '':
+                    bg_tile = pg.Surface((TILESIZE, TILESIZE))
+                    bg_tile.fill((randint(200, 255), randint(200, 255), randint(200, 255)))
+                    self.bg_surface.blit(bg_tile, (col * TILESIZE, row * TILESIZE))
+                    
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == 'P':
@@ -146,7 +163,8 @@ class Game:
         self.screen.blit(text_surface, text_rect)
 
     def draw(self):
-        self.screen.fill(WHITE)
+        # self.screen.fill(WHITE)
+        self.screen.blit(self.bg_surface, (0, 0))
         self.all_sprites.draw(self.screen)
         self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, RED, WIDTH/2, HEIGHT/4)
         
@@ -180,8 +198,8 @@ class Game:
                 if keys2[pg.K_RETURN]:
                     waiting = False
 
-            self.screen.fill(BLCK)
-            self.draw_text("SURVIVAL THE PIT", 48, WHITE, WIDTH / 2, HEIGHT / 4)
+            self.screen.fill(RED)
+            self.draw_text("SURVIVE THE PIT", 48, WHITE, WIDTH / 2, HEIGHT / 4)
             self.draw_text(f"High Score: {self.highscore}", 24, WHITE, WIDTH / 2, HEIGHT / 2)
             self.draw_text("Press ENTER to play", 20, WHITE, WIDTH / 2, HEIGHT * 2 / 3)
             pg.display.flip()
