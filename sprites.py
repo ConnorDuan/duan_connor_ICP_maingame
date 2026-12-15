@@ -198,7 +198,20 @@ class Player(Sprite):
             self.inv_timer -= 1
             if self.inv_timer <= 0:
                 self.inv = False
+                
+    def draw_health_bar(self, surf):
+        if self.health < 0:
+            self.health = 0
+        BAR_LENGTH = TILESIZE
+        BAR_HEIGHT = 4
+        fill = (self.health / 5) * BAR_LENGTH
+    
+        outline_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, BAR_LENGTH, BAR_HEIGHT)
+        fill_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, fill, BAR_HEIGHT)
         
+        pg.draw.rect(surf, RED, fill_rect)
+        # pg.draw.rect(surf, WHITE, outline_rect, 2)
+            
     def update(self):
         
         
@@ -257,6 +270,8 @@ class Player(Sprite):
         if self.health <= 0:
             self.dead = True
             self.kill()
+        
+        # self.draw_health_bar(self.game.screen)
            
 class PewPew(Sprite):
     def __init__(self, game, x, y, w, h, pew_vel, right):
@@ -600,7 +615,20 @@ class Frog(Sprite):
 
             obj_dist += 4
 
-        return True        
+        return True       
+    
+    def draw_health_bar(self, surf):
+        if self.health < 0:
+            self.health = 0
+        BAR_LENGTH = TILESIZE
+        BAR_HEIGHT = 4
+        fill = (self.health / 5) * BAR_LENGTH
+    
+        outline_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, BAR_LENGTH, BAR_HEIGHT)
+        fill_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, fill, BAR_HEIGHT)
+        
+        pg.draw.rect(surf, RED, fill_rect)
+        # pg.draw.rect(surf, WHITE, outline_rect, 2) 
     
     def behave(self, obj):
         now = pg.time.get_ticks()
@@ -772,11 +800,33 @@ class Mob(Sprite):
         self.load_images()
         self.current_color = (255, 92, 92)
         self.wander_timer = 0
-        self.wander_cooldown = 1000
+        self.wander_cooldown = 1500
         
     def load_images(self):
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
     
+    
+    def draw_health_bar(self, surf):
+        if self.health < 0:
+            self.health = 0
+        BAR_LENGTH = TILESIZE
+        BAR_HEIGHT = 4
+        fill = (self.health / 5) * BAR_LENGTH
+    
+        outline_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, BAR_LENGTH, BAR_HEIGHT)
+        fill_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - TILESIZE, fill, BAR_HEIGHT)
+        
+        pg.draw.rect(surf, RED, fill_rect)
+        # pg.draw.rect(surf, WHITE, outline_rect, 2)
+        
+        fill = (self.agg / 10) * BAR_LENGTH
+    
+        outline_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - 40, BAR_LENGTH, BAR_HEIGHT)
+        fill_rect = pg.Rect(self.pos.x - BAR_LENGTH // 2, self.pos.y - 40, fill, BAR_HEIGHT)
+        
+        pg.draw.rect(surf, ORANGE, fill_rect)
+        # pg.draw.rect(surf, WHITE, outline_rect, 2)
+        
     def animate(self):
             now = pg.time.get_ticks()
             # bottom = self.rect.bottom
@@ -905,7 +955,7 @@ class Mob(Sprite):
             else:
                 # learned from gemini that unifrom picks a random angle in a full circle
                 angle = uniform(0, 360)
-                self.vel = vec(0.5, 0).rotate(angle)
+                self.vel = vec(2, 0).rotate(angle)
                 
         
                 

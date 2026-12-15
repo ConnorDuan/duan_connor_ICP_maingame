@@ -38,10 +38,13 @@ class Game:
         self.playing = True
         self.score = 0
         self.highscore = 0
-        self.respawn_thresh = 6
+        self.respawn_thresh = 6.0
+        self.respawn_growth = 0.2
         self.respawn_cooldown = 4
         self.respawn_timer = 0
         self.spawn_pts = []
+        self.survival_time = 0.0
+        self.best_time = 0.0
 
     def load_data(self, map):
         self.game_dir = path.dirname(__file__)
@@ -55,20 +58,17 @@ class Game:
         # sees if file exists and creates if not this is what 'x' tells with open
         try:
             with open(self.game_save_file, 'x', encoding="utf-8") as file:
-                file.write("Hello World!")
-            print("File created successfully.")
+                file.write("0.0")
         except FileExistsError:
-            print("File already exists. No action taken.")
+            pass
             
-        # open file and try to set highscore with except set highscore to zero
-        with open(self.game_save_file, 'r') as f:
+        # Load the best survival time as a float
+        with open(self.game_save_file, 'r', encoding="utf-8") as f:
             try:
-                self.highscore = int(f.read())
-                print('high score set')
-            except:
-                self.highscore = 0
-                print("high score is zero")
-
+                self.best_time = float(f.read().strip())
+            except ValueError:
+                self.best_time = 0.0
+            
     def new(self):
         self.load_data('level1.txt')
         self.bg_surface = pg.Surface((WIDTH, HEIGHT))
@@ -114,7 +114,7 @@ class Game:
                     self.spawn_pts.append((col,row))
                 if tile != '':
                     bg_tile = pg.Surface((TILESIZE, TILESIZE))
-                    bg_tile.fill((randint(200, 255), randint(200, 255), randint(200, 255)))
+                    bg_tile.fill((randint(0, 25), randint(0, 25), randint(0, 25)))
                     self.bg_surface.blit(bg_tile, (col * TILESIZE, row * TILESIZE))
                     
         for row, tiles in enumerate(self.map.data):
@@ -148,9 +148,15 @@ class Game:
                 self.running = False
                    
     def update(self):
+        self.survival_time += self.dt
         # updates all groups of sprites by calling their update function
         self.all_sprites.update()
         if self.player.dead == True:
+            if self.survival_time > self.best_time:
+                self.best_time = self.survival_time
+                with open(self.game_save_file, 'w', encoding="utf-8") as f:
+                    f.write(f"{self.best_time:.2f}")
+                self.survival_time = 0.0    
             self.playing = False
 
     def draw_text(self, text, size, color, x, y):
@@ -166,9 +172,13 @@ class Game:
         # self.screen.fill(WHITE)
         self.screen.blit(self.bg_surface, (0, 0))
         self.all_sprites.draw(self.screen)
-        self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, RED, WIDTH/2, HEIGHT/4)
+        if not self.player.dead:
+            self.player.draw_health_bar(self.screen)
+            for mob in self.all_mobs:
+                mob.draw_health_bar(self.screen)
+        # self.draw_text("Frames per second: " + str(floor(1/self.dt) ), 24, RED, WIDTH/2, HEIGHT/4)
         
-        self.draw_text(f"HP : {self.player.health}", 15, BLCK, WIDTH/12, 25)
+        # self.draw_text(f"HP : {self.player.health}", 15, BLCK, WIDTH/12, 25)
         # self.draw_text(f"SPEARS : {self.player.ammo}", 15, WHITE, WIDTH/12, HEIGHT/12)
         # self.draw_text(f"FOOD : {self.player.food}", 15, WHITE, WIDTH/12, HEIGHT/6)
         # self.draw_text(f"COINS : {self.player.coins}", 15, WHITE, WIDTH/12, HEIGHT/3)
@@ -178,8 +188,8 @@ class Game:
         for i, letter in enumerate(self.player.inventory):
             self.draw_text(letter, 15, BLCK, WIDTH/12 + i * 15, 50)
         
-        for mob in self.all_mobs:
-            self.draw_text(f"AGG : {mob.agg}\nMHP : {mob.health}", 15, RED, WIDTH/12, 75)
+        # for mob in self.all_mobs:
+        #     self.draw_text(f"AGG : {mob.agg}\nMHP : {mob.health}", 15, RED, WIDTH/12, 75)
 
         # self.draw_text(f"High Score:{self.highscore}", 24, WHITE, WIDTH/2, HEIGHT/11)
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer
@@ -187,31 +197,81 @@ class Game:
 
     def show_start_screen(self):
         waiting = True
+        selected = 0 
+        # prompted gemini to help me upgrade my show start screen so that i can select options
+
+        # (label, color, y_position, description_text)
+        options = [
+            ("HEALTH", RED, HEIGHT / 2 + 60, "your max health is 5\nGRAB when not touching item HEALS you for 1 BUG from your inventory"),
+            (
+                "AGGRESSION",
+                RED,
+                HEIGHT / 2 + 100,
+                "The yellow bar above some creatures points out their aggression level.\nYes the Golden Rule does apply.\nTreat others the way you want to be treated.",
+            ),
+            ("PLAY", WHITE, HEIGHT / 2 + 140, None),
+        ]
+
         while waiting and self.running:
-            self.clock.tick(FPS)   
-           
+            self.clock.tick(FPS)
+
             for event in pg.event.get():
                 if event.type == pg.QUIT:
                     self.running = False
                     waiting = False
-                keys2 = pg.key.get_just_pressed()
-                if keys2[pg.K_RETURN]:
-                    waiting = False
+                elif event.type == pg.KEYDOWN:
+                    if event.key == pg.K_UP:
+                        selected = (selected - 1) % len(options)
+                    elif event.key == pg.K_DOWN:
+                        selected = (selected + 1) % len(options)
+                    elif event.key == pg.K_SPACE and options[selected][0] == "PLAY":
+                        waiting = False
 
-            self.screen.fill(RED)
-            self.draw_text("SURVIVE THE PIT", 48, WHITE, WIDTH / 2, HEIGHT / 4)
-            self.draw_text(f"High Score: {self.highscore}", 24, WHITE, WIDTH / 2, HEIGHT / 2)
-            self.draw_text("Press ENTER to play", 20, WHITE, WIDTH / 2, HEIGHT * 2 / 3)
+            self.screen.fill(BLCK)
+            self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)
+            self.draw_text(
+                f"TIME SURVIVED: {self.survival_time:.1f}s",
+                24,
+                WHITE,
+                WIDTH / 2,
+                HEIGHT / 2 - 40,
+            )
+            
+            self.draw_text(f"BEST TIME: {self.best_time:.1f}s", 24, BLUE, WIDTH / 2, HEIGHT / 2)
+
+            if self.survival_time > 0 and self.survival_time >= self.best_time:
+                self.draw_text("NEW BEST TIME!", 20, YELLOW, WIDTH / 2, HEIGHT / 2)
+            for i, (text, color, y_pos, _) in enumerate(options):
+                size = 24 if text != "PLAY" else 22
+                self.draw_text(text, size, color, WIDTH / 2, y_pos)
+
+                if i == selected:
+                    box_rect = pg.Rect(0, 0, 280, 36)
+                    box_rect.midtop = (WIDTH / 2, y_pos - 4)
+                    pg.draw.rect(self.screen, WHITE, box_rect, 2)
+                    
+            description = options[selected][3]
+            if description:
+                info_rect = pg.Rect(0, 0, 440, 50)
+                info_rect.midtop = (WIDTH / 2, HEIGHT / 2 + 190)
+                pg.draw.rect(self.screen, BLCK, info_rect) 
+                # pg.draw.rect(self.screen, WHITE, info_rect, 2)  
+                self.draw_text(description, 18, WHITE, WIDTH / 2, info_rect.y + 14)
+
             pg.display.flip()
         
     def spawn_controller(self):
+        
         population = len(self.all_mobs) + len(self.all_bugs)
+        
+        self.respawn_thresh += self.respawn_growth * (self.dt / 1000)
+            
         if population < self.respawn_thresh:
             self.respawn_timer += self.dt
             if self.respawn_timer > self.respawn_cooldown:
                 self.respawn_timer = 0
                 
-                safe_len = 2
+                safe_len = 4 * TILESIZE
                 safe_spawns = []
                 for col, row in self.spawn_pts:
                     spawn_pos = vec(col * TILESIZE, row * TILESIZE)
@@ -227,7 +287,7 @@ class Game:
                     roll = randint(1, 100)  
                     if roll < 70:         
                         Bug(self, col, row)
-                    elif roll <= 100 and len(self.all_mobs) < 3:
+                    elif roll <= 100 and len(self.all_mobs) < 5:
                         Mob(self, col, row)
                     else:
                         Bug(self,col,row)
