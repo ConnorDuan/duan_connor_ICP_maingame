@@ -67,6 +67,7 @@ class Player(Sprite):
         self.jumping = False
         self.moving = False
         self.health = 5
+        self.max_health = 5
         self.inv = False
         self.inv_timer = 0
         self.inv_duration = 60
@@ -99,10 +100,10 @@ class Player(Sprite):
             
         if keys2[pg.K_SPACE]:
             if self.inventory != [] and self.inventory[-1] == "S":
-                    shoot_dir = randint(12, 16)
+                    shoot_dir = randint(10, 12)
                     shoot_right = True
                     if self.facing_right == False:
-                        shoot_dir = randint(-16,-12)
+                        shoot_dir = randint(-12,-10)
                         shoot_right = False
                     PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right, self.dmg)
                     self.inventory.remove("S")
@@ -141,7 +142,7 @@ class Player(Sprite):
             self.threw = 0
             
         if keys2[pg.K_DOWN]:
-            if "F" in self.inventory and self.health < 5:
+            if "F" in self.inventory and self.health < self.max_health:
                 self.inventory.remove("F")
                 self.health += self.heal
                 
@@ -357,7 +358,7 @@ class PewPew(Sprite):
         self.vel_x += self.acc.x * self.game.dt
         self.vel_y += self.acc.y * self.game.dt
         
-        self.rect.x += self.vel_x
+        self.rect.x += self.vel_x 
         self.rect.y += self.vel_y
         
     def states(self):
@@ -366,15 +367,15 @@ class PewPew(Sprite):
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
-            self.image = self.spritesheet.get_image(TILESIZE, TILESIZE * 4, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(TILESIZE, TILESIZE * 8, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
             
         if self.thrown == True:
             self.active = True
-            self.acc = vec(7,10)
-            self.image = self.spritesheet.get_image(0, TILESIZE * 4, TILESIZE, TILESIZE)
+            self.acc = vec(0,10)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 8, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
@@ -387,7 +388,7 @@ class Food(Sprite):
         
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
         food_height = int(TILESIZE * 0.75)      
-        self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, food_height)
+        self.image = self.spritesheet.get_image(0, TILESIZE * 9, TILESIZE, food_height)
         self.image.set_colorkey(BLACK)
 
 
@@ -455,14 +456,14 @@ class Food(Sprite):
             self.acc = vec(0,0)
             self.vel_x = 0
             self.vel_y = 0
-            self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 9, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
             
         if self.thrown == True:
             self.acc = vec(7,20)
-            self.image = self.spritesheet.get_image(0, TILESIZE * 5, TILESIZE, TILESIZE)
+            self.image = self.spritesheet.get_image(0, TILESIZE * 9, TILESIZE, TILESIZE)
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
@@ -521,8 +522,15 @@ class Frog(Sprite):
         # #             base_frame.set_at((px, py), (0, 0, 0, 0))
         
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
-    
+        img = randint(1,3)
+        if img == 1:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 4, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 4, TILESIZE,TILESIZE)]
+        if img == 2:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 5, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 5, TILESIZE,TILESIZE)]
+        if img == 3:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 6, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 6, TILESIZE,TILESIZE)]
+                
+                
     def animate(self):
             now = pg.time.get_ticks()
             # bottom = self.rect.bottom
@@ -778,7 +786,7 @@ class Frog(Sprite):
             self.kill()
             
 class Mob(Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, agg_tp):
         self.groups = game.all_sprites, game.all_mobs
         Sprite.__init__(self, self.groups)
         self.game = game
@@ -796,16 +804,32 @@ class Mob(Sprite):
         self.current_frame = 0
         self.last_update = 0
         self.health = 5
-        self.agg = randint(1, 6)
+        if agg_tp == 1:
+            self.agg = randint(1, 6)
+            loyal = randint(0,1)
+            if loyal == 0:
+                self.stay_loyal = True
+            
+            else:
+                self.stay_loyal = False
+                
+        elif agg_tp == 2:
+            self.agg = randint(8,10)
+            self.loyal = False
+            
+        elif agg_tp == 3:
+            self.agg = randint(1, 5)
+            loyal = randint(0,1)
+            if loyal == 0:
+                self.stay_loyal = True
+            
+            else:
+                self.stay_loyal = False
+            
         self.att = True
         self.inv = False
         self.hit_time = 0
-        loyal = randint(0,1)
-        if loyal == 0:
-            self.stay_loyal = True
         
-        else:
-            self.stay_loyal = False
         self.last_bite = 0
         self.bite_duration = 250
         self.struck_happened = False
@@ -816,8 +840,16 @@ class Mob(Sprite):
         self.wander_cooldown = 1500
         
     def load_images(self):
+        img = randint(1,3)
+        if img == 1:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
-    
+        if img == 2:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
+        if img == 3:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 3, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 3, TILESIZE,TILESIZE)]
+             
+                
+            
     
     def draw_health_bar(self, surf):
         if self.health < 0:
@@ -1060,7 +1092,7 @@ class Bug(Sprite):
         self.load_images()
         
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 3, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 3, TILESIZE,TILESIZE)]
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 7, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 7, TILESIZE,TILESIZE)]
     
     def animate(self):
             now = pg.time.get_ticks()
@@ -1222,7 +1254,7 @@ class Wall(Sprite):
         self.game = game
         # self.image = pg.Surface((TILESIZE, TILESIZE))
         self.spritesheet = Spritesheet(path.join(self.game.img_dir, "sprite_sheet.png"))
-        base_image = self.spritesheet.get_image(TILESIZE,TILESIZE * 5,TILESIZE, TILESIZE)
+        base_image = self.spritesheet.get_image(TILESIZE,TILESIZE * 9,TILESIZE, TILESIZE)
         # self.image.set_colorkey(BLACK)
         self.image = pg.transform.rotate(base_image, angle)
         self.rect = self.image.get_rect()

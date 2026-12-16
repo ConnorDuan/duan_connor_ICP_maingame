@@ -38,13 +38,15 @@ class Game:
         self.playing = True
         self.score = 0
         self.highscore = 0
-        self.respawn_thresh = 6.0
+        self.respawn_thresh = 18
         self.respawn_growth = 0.2
         self.respawn_cooldown = 4
         self.respawn_timer = 0
         self.spawn_pts = []
         self.survival_time = 0.0
         self.best_time = 0.0
+        self.agg_tp = 1
+        self.mob_thresh = 9
 
     def load_data(self, map):
         self.game_dir = path.dirname(__file__)
@@ -103,7 +105,7 @@ class Game:
                         angle = 0  
                     Wall(self, col, row, angle)
                 if tile == 'M':
-                    Mob(self, col, row)
+                    Mob(self, col, row, self.agg_tp)
                 if tile == 'B':
                     Bug(self, col, row)
                 if tile == 'C':
@@ -127,12 +129,20 @@ class Game:
                         self.player.inventory = ["S","S","S", "S"]
                         self.player.heal = 0.5
                         self.player.dmg = 2
-                        for mob in self.all_mobs:
-                            agg = randint(4,6)
-                            mob.agg = agg
+                        self.mob_thresh = 14
+                        self.respawn_thresh = 20
                     elif self.type == 3:
                         self.player.inventory = ["F","F","F"]
                         self.player.health = 3
+                        self.player.max_health = 3
+                    elif self.type == 4:
+                        self.player.inventory = ["S","S","S","S","F"]
+                        self.player.heal = 0.5
+                        self.player.dmg = 2
+                        self.mob_thresh = 0
+                        self.respawn_thresh = 0
+                        for mob in self.all_mobs:
+                            mob.kill()
         pg.mixer.music.load(path.join(self.snd_dir, "background_music.ogg"))
         pg.mixer.music.play(loops=-1)
 
@@ -221,7 +231,8 @@ class Game:
                 HEIGHT / 2 + 100,
                 "The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated.",
             ),
-            ("PLAY", WHITE, HEIGHT / 2 + 140, "CHOOSE YOUR CHARACTER:\nPRESS[1] SCAVENGER___________start with 2 SPEARS and 1 FOOD, spear dmg 1, 1 hp per heal\nPRESS[2] INTRUDER____________start with 4 spears, spear dmg 2, 0.5hp per heal, enemy rep is more brutal\nPRESS[3] PACIFIST____________3 health, start with 3 food, enemy rep more lenient\n\n   WASD or ←↑↓→\n  SPACE to shoot\n    S or ↓ to HEAL"),
+            ("PLAY", WHITE, HEIGHT / 2 + 140, "CHOOSE YOUR CHARACTER:\nPRESS[1] SCAVENGER___________start with 2 SPEARS and 1 FOOD, spear dmg 1, 1 hp per heal\nPRESS[2] INTRUDER____________start with 4 spears, spear dmg 2, 0.5hp per heal, enemy rep is more brutal\nPRESS[3] PACIFIST____________3 health, start with 3 food, enemy rep more lenient\nPRESS[4] TEST & DEBUG\n\n   WASD or ←↑↓→\n  SPACE to shoot\n    S or ↓ to HEAL"),
+            
         ]
 
         while waiting and self.running:
@@ -239,12 +250,19 @@ class Game:
                     elif event.key == pg.K_1 and options[selected][0] == "PLAY":
                         waiting = False
                         self.type = 1
+                        self.agg_tp = 1
                     elif event.key == pg.K_2 and options[selected][0] == "PLAY":
                         waiting = False
                         self.type = 2
+                        self.agg_tp = 2
                     elif event.key == pg.K_3 and options[selected][0] == "PLAY":
                         waiting = False
                         self.type = 3
+                        self.agg_tp = 3
+                    elif event.key == pg.K_4 and options[selected][0] == "PLAY":
+                        waiting = False
+                        self.type = 4
+                        self.agg_tp = 3
 
             self.screen.fill(BLCK)
             self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)
@@ -306,8 +324,8 @@ class Game:
                     roll = randint(1, 100)  
                     if roll < 70:         
                         Bug(self, col, row)
-                    elif roll <= 100 and len(self.all_mobs) < 5:
-                        Mob(self, col, row)
+                    elif roll <= 100 and len(self.all_mobs) < self.mob_thresh:
+                        Mob(self, col, row, self.agg_tp)
                     else:
                         Bug(self,col,row)
         
