@@ -121,6 +121,18 @@ class Game:
             for col, tile in enumerate(tiles):
                 if tile == 'P':
                     self.player = Player(self, col, row)
+                    if self.type == 1:
+                        self.player.inventory = ["S","S","F"]
+                    elif self.type == 2:
+                        self.player.inventory = ["S","S","S", "S"]
+                        self.player.heal = 0.5
+                        self.player.dmg = 2
+                        for mob in self.all_mobs:
+                            agg = randint(4,6)
+                            mob.agg = agg
+                    elif self.type == 3:
+                        self.player.inventory = ["F","F","F"]
+                        self.player.health = 3
         pg.mixer.music.load(path.join(self.snd_dir, "background_music.ogg"))
         pg.mixer.music.play(loops=-1)
 
@@ -186,7 +198,7 @@ class Game:
         
         # finally understand enumerate!, it turns ("S") into (0, "S") so you can use the 0 to do more stuff
         for i, letter in enumerate(self.player.inventory):
-            self.draw_text(letter, 15, BLCK, WIDTH/12 + i * 15, 50)
+            self.draw_text(letter, 15, WHITE, WIDTH/12 + i * 15, 50)
         
         # for mob in self.all_mobs:
         #     self.draw_text(f"AGG : {mob.agg}\nMHP : {mob.health}", 15, RED, WIDTH/12, 75)
@@ -202,14 +214,14 @@ class Game:
 
         # (label, color, y_position, description_text)
         options = [
-            ("HEALTH", RED, HEIGHT / 2 + 60, "your max health is 5\nGRAB when not touching item HEALS you for 1 BUG from your inventory"),
+            ("HEALTH", RED, HEIGHT / 2 + 60, "Pressing S or ↓ HEALS you for 1 BUG from your inventory"),
             (
                 "AGGRESSION",
                 RED,
                 HEIGHT / 2 + 100,
-                "The yellow bar above some creatures points out their aggression level.\nYes the Golden Rule does apply.\nTreat others the way you want to be treated.",
+                "The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated.",
             ),
-            ("PLAY", WHITE, HEIGHT / 2 + 140, None),
+            ("PLAY", WHITE, HEIGHT / 2 + 140, "CHOOSE YOUR CHARACTER:\nPRESS[1] SCAVENGER___________start with 2 SPEARS and 1 FOOD, spear dmg 1, 1 hp per heal\nPRESS[2] INTRUDER____________start with 4 spears, spear dmg 2, 0.5hp per heal, enemy rep is more brutal\nPRESS[3] PACIFIST____________3 health, start with 3 food, enemy rep more lenient\n\n   WASD or ←↑↓→\n  SPACE to shoot\n    S or ↓ to HEAL"),
         ]
 
         while waiting and self.running:
@@ -220,12 +232,19 @@ class Game:
                     self.running = False
                     waiting = False
                 elif event.type == pg.KEYDOWN:
-                    if event.key == pg.K_UP:
+                    if event.key == pg.K_UP or event.key == pg.K_w:
                         selected = (selected - 1) % len(options)
-                    elif event.key == pg.K_DOWN:
+                    elif event.key == pg.K_DOWN or event.key == pg.K_s:
                         selected = (selected + 1) % len(options)
-                    elif event.key == pg.K_SPACE and options[selected][0] == "PLAY":
+                    elif event.key == pg.K_1 and options[selected][0] == "PLAY":
                         waiting = False
+                        self.type = 1
+                    elif event.key == pg.K_2 and options[selected][0] == "PLAY":
+                        waiting = False
+                        self.type = 2
+                    elif event.key == pg.K_3 and options[selected][0] == "PLAY":
+                        waiting = False
+                        self.type = 3
 
             self.screen.fill(BLCK)
             self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)

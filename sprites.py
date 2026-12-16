@@ -71,8 +71,11 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
-        self.inventory = ["S"]
+        self.inventory = []
+        self.heal = 1
         self.dead = False
+        self.dmg = 1
+        self.threw = 0
         print("player instance created")
         self.load_images()
         
@@ -80,10 +83,10 @@ class Player(Sprite):
         keys = pg.key.get_pressed()
         # asked gemini if there was a way to count holding down as 1 press and not 1 press every frame
         keys2 = pg.key.get_just_pressed()
-        if keys[pg.K_LEFT]:
+        if keys[pg.K_LEFT] or keys[pg.K_a]:
             self.acc.x = -PLAYER_ACC
             self.facing_right = False
-        if keys[pg.K_RIGHT]:
+        if keys[pg.K_RIGHT] or keys[pg.K_d]:
             self.acc.x = PLAYER_ACC
             self.facing_right = True
         
@@ -101,8 +104,9 @@ class Player(Sprite):
                     if self.facing_right == False:
                         shoot_dir = randint(-16,-12)
                         shoot_right = False
-                    PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
+                    PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right, self.dmg)
                     self.inventory.remove("S")
+                    self.threw = pg.time.get_ticks()
             elif self.inventory != [] and self.inventory[-1] == "F":
                     shoot_dir = 5
                     shoot_right = True
@@ -111,8 +115,10 @@ class Player(Sprite):
                         shoot_right = False
                     Food(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
                     self.inventory.remove("F")
-                    
-        if keys2[pg.K_DOWN]:
+                    self.threw = pg.time.get_ticks()
+        
+        now = pg.time.get_ticks()    
+        if now - 500 >= self.threw:
             pew = pg.sprite.spritecollide(self, self.game.all_pews, False)
             food = pg.sprite.spritecollide(self, self.game.all_food, False)
             bug = pg.sprite.spritecollide(self, self.game.all_bugs, False)
@@ -120,18 +126,24 @@ class Player(Sprite):
             if pew:
                 pew[0].kill()
                 self.inventory.append("S")
+                self.game.pickup_snd.play()
                 
             elif food:
                 food[0].kill()
                 self.inventory.append("F")
+                self.game.pickup_snd.play()
                 
             elif bug:
                 bug[0].kill()
                 self.inventory.append("F")
+                self.game.pickup_snd.play()
             
-            elif "F" in self.inventory and self.health < 5:
+            self.threw = 0
+            
+        if keys2[pg.K_DOWN]:
+            if "F" in self.inventory and self.health < 5:
                 self.inventory.remove("F")
-                self.health += 1
+                self.health += self.heal
                 
         
         
@@ -274,7 +286,7 @@ class Player(Sprite):
         # self.draw_health_bar(self.game.screen)
            
 class PewPew(Sprite):
-    def __init__(self, game, x, y, w, h, pew_vel, right):
+    def __init__(self, game, x, y, w, h, pew_vel, right, dmg):
         self.groups = game.all_sprites, game.all_pews
         Sprite.__init__(self, self.groups)
         self.game = game
@@ -294,6 +306,7 @@ class PewPew(Sprite):
         self.facing_right = right
         self.vel_x = pew_vel.x
         self.vel_y = pew_vel.y
+        self.dmg = dmg
         self.stuck = False
         self.thrown = False
         self.wall_hit_happened = False
@@ -473,7 +486,7 @@ class Frog(Sprite):
         self.current_frame = 0
         self.last_update = 0
         self.health = 5
-        self.agg = randint(1, 6)
+        self.agg = randint(1,6)
         self.att = True
         self.inv = False
         self.hit_time = 0
@@ -755,7 +768,7 @@ class Frog(Sprite):
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
         for pew in pew_hits:
             if pew.active == True:
-                self.health -= 1
+                self.health -= pew.dmg
                 self.struck_happened = True
             
         if not pew_hits:
@@ -1012,7 +1025,7 @@ class Mob(Sprite):
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
         for pew in pew_hits:
             if pew.active == True:
-                self.health -= 1
+                self.health -= pew.dmg
                 self.struck_happened = True
             
         if not pew_hits:
