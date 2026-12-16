@@ -157,6 +157,7 @@ class Game:
             self.update() # this updates the game
             self.spawn_controller()
             self.draw() # this draws sprites
+            
     
     def events(self):
         for event in pg.event.get():
@@ -215,6 +216,7 @@ class Game:
 
         # self.draw_text(f"High Score:{self.highscore}", 24, WHITE, WIDTH/2, HEIGHT/11)
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer
+        self.draw_text(f"TIME : {self.survival_time:.2f}", 48, WHITE, WIDTH / 2, HEIGHT / 4)
         pg.display.flip()
 
     def show_start_screen(self):

@@ -77,7 +77,7 @@ class Player(Sprite):
         self.dead = False
         self.dmg = 1
         self.threw = 0
-        print("player instance created")
+        # print("player instance created")
         self.load_images()
         
     def get_keys(self):
@@ -278,7 +278,7 @@ class Player(Sprite):
         elif not floor_hits:
             self.jumping = True
         
-        print("pos:", self.pos, "hit_rect:", self.hit_rect.center, "rect:", self.rect.center, "hp:", self.health)
+        # print("pos:", self.pos, "hit_rect:", self.hit_rect.center, "rect:", self.rect.center, "hp:", self.health)
         self.check_health()
         if self.health <= 0:
             self.dead = True
@@ -492,7 +492,7 @@ class Frog(Sprite):
         self.inv = False
         self.hit_time = 0
         self.lunge_range = TILESIZE * 5
-        self.lunge_speed = 3.2
+        self.lunge_speed = 4
         self.lunge_dur = 250
         self.lunge_cooldown = 1300
         self.lunge_timer = 0
@@ -618,6 +618,11 @@ class Frog(Sprite):
 
         if sight_line == (0,0):
             return True
+        
+        # Gemini helped me write this to optimize for better fps, is obj is too far automatically return false
+        max_sight_sq = (TILESIZE * 5) ** 2
+        if (vec(obj.rect.center) - vec(self.rect.center)).length_squared() > max_sight_sq:
+            return False
         
         # normalizing stuff gives the simplest version of a vector the direction only
         sight_dir = sight_line.normalize()
@@ -815,7 +820,7 @@ class Mob(Sprite):
                 
         elif agg_tp == 2:
             self.agg = randint(8,10)
-            self.loyal = False
+            self.stay_loyal = False
             
         elif agg_tp == 3:
             self.agg = randint(1, 5)
@@ -919,6 +924,10 @@ class Mob(Sprite):
 
         if sight_line == (0,0):
             return True
+        
+        max_sight_sq = (TILESIZE * 10) ** 2
+        if (vec(obj.rect.center) - vec(self.rect.center)).length_squared() > max_sight_sq:
+            return False
         
         # normalizing stuff gives the simplest version of a vector the direction only
         sight_dir = sight_line.normalize()
@@ -1092,16 +1101,24 @@ class Bug(Sprite):
         self.load_images()
         
     def load_images(self):
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 7, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 7, TILESIZE,TILESIZE)]
-    
+        self.idle_frames = [
+            self.spritesheet.get_image(0, TILESIZE * 7, TILESIZE, TILESIZE),
+            self.spritesheet.get_image(TILESIZE, TILESIZE * 7, TILESIZE, TILESIZE)
+        ]
+        
+        # Pick 0 (80% chance) or 1 (20% chance) permanently upon creation
+        if randint(0, 100) < 80:
+            self.current_frame = 0
+        else:
+            self.current_frame = 1
+
     def animate(self):
-            now = pg.time.get_ticks()
-            # bottom = self.rect.bottom
-            self.image = self.idle_frames[self.current_frame]
-            # self.rect = self.image.get_rect()
-            # self.rect.bottom = bottom
-            if self.facing_right == False:
-                self.image = pg.transform.flip(self.image, True, False)
+        # Just grab the chosen frame and handle flipping
+        self.image = self.idle_frames[self.current_frame]
+        
+        if not self.facing_right:
+            self.image = pg.transform.flip(self.image, True, False)
+
                     
     def sight(self, obj):
         my_pos = vec(self.rect.center)
@@ -1234,15 +1251,15 @@ class Particle(Sprite):
         self.countdown = Cooldown()
         self.countdown.event_time = floor(pg.time.get_ticks()/1000)
         # print("I created a particle!")
-        print(self.rect.x)
-        print(self.rect.y)
+        # print(self.rect.x)
+        # print(self.rect.y)
     
     def update(self):
         self.countdown.ticking()
         self.pos += self.vel * self.speed * self.game.dt
         if self.countdown.delta > self.cooldown:
             self.kill()
-            print(str(len(self.game.all_particles)))
+            # print(str(len(self.game.all_particles)))
             
         self.rect.x = self.pos.x
         self.rect.y = self.pos.y
