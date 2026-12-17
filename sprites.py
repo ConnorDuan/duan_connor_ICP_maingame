@@ -43,7 +43,7 @@ def collide_with_stuff(sprite, group, dir):
             sprite.hit_rect.centery = sprite.pos.y
 
 class Player(Sprite):
-    def __init__(self, game, x, y):
+    def __init__(self, game, x, y, type):
         self.facing_right = True
         self.groups = game.all_sprites
         # also __init__ superclass so Player class has features of superclass
@@ -72,6 +72,7 @@ class Player(Sprite):
         self.inv_timer = 0
         self.inv_duration = 60
         self.coins = 0
+        self.type = type
         self.inventory = []
         self.heal = 1
         self.dead = False
@@ -155,7 +156,12 @@ class Player(Sprite):
         
                 
     def load_images(self):
-        self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,0, TILESIZE,TILESIZE)]
+        if self.type == 1:
+            self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,0, TILESIZE,TILESIZE)]
+        if self.type == 2:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 11, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 11, TILESIZE,TILESIZE)]
+        if self.type == 3:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 10, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 10, TILESIZE,TILESIZE)]
         
     def animate(self):
         now = pg.time.get_ticks()

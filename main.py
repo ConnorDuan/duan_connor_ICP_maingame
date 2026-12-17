@@ -126,7 +126,7 @@ class Game:
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == 'P':
-                    self.player = Player(self, col, row)
+                    self.player = Player(self, col, row, self.type)
                     if self.type == 1:
                         self.player.inventory = ["S","S","F"]
                     elif self.type == 2:
@@ -238,24 +238,24 @@ class Game:
         frog2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*5, TILESIZE,TILESIZE)
         frog3_img = self.spritesheet.get_image(0,TILESIZE*6, TILESIZE,TILESIZE)
         
-        scv_img = self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE)
+        scv_img = self.spritesheet.get_image(0,0, TILESIZE,TILESIZE)
         itd_img = self.spritesheet.get_image(0,TILESIZE * 11, TILESIZE,TILESIZE)
         pcf_img = self.spritesheet.get_image(0,TILESIZE * 10, TILESIZE,TILESIZE)
         player_catalog = [
             {
                 "name": "SCAVENGER",
                 "image": pg.transform.scale(scv_img, (40, 40)),
-                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+                "desc": "PRESS[1]\nStart with 2 SPEARS and 1 FOOD\nSpear DMG 1\n1 HP / heal",
             },
             {
                 "name": "INTRUDER",
                 "image": pg.transform.scale(itd_img, (40, 40)),
-                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+                "desc": "PRESS[2]\nStart with 4 SPEARS\nSpear DMG 2\n0.5 HP / heal\nEnemy spawn more often\nREP is more brutal",
             },
             {
                 "name": "PACIFIST",
                 "image": pg.transform.scale(pcf_img, (40, 40)),
-                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+                "desc": "PRESS[3]\n3 HP\nStart with 3 FOOD\nREP more lenient",
             }
         ]
         # prompted gemini to help me upgrade my show start screen so that i can select options and also make a list for a creature catalog
@@ -283,7 +283,7 @@ class Game:
             {
                 "name": "RED BEETLE",
                 "image": pg.transform.scale(mob3_img, (40, 40)),
-                "desc": "This bark has bite!\nIt's a tiny ball of hatred.\nShould not be reasoned with.",
+                "desc": "This bark has bite!\n\nShould not be reasoned with.",
             },
             {
                 "name": "CHALK GECKO",
@@ -304,15 +304,11 @@ class Game:
 
         # (label, color, y_position, description_text)
         options = [
-            ("HEALTH", RED, HEIGHT / 2 + 60, "Pressing S or ↓ HEALS you for 1 BUG from your inventory"),
-            (
-                "AGGRESSION",
-                RED,
-                HEIGHT / 2 + 100,
-                "The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated.",
-            ),
-            ("PLAY", WHITE, HEIGHT / 2 + 140, "CHOOSE YOUR CHARACTER:\nPRESS[1] SCAVENGER___________start with 2 SPEARS and 1 FOOD, spear dmg 1, 1 hp per heal\nPRESS[2] INTRUDER____________start with 4 spears, spear dmg 2, 0.5hp per heal, enemy rep is more brutal\nPRESS[3] PACIFIST____________3 health, start with 3 food, enemy rep more lenient\nPRESS[4] TEST & DEBUG\n\n   WASD or ←↑↓→\n  SPACE to shoot\n    S or ↓ to HEAL"),
-            ("CREATURES", YELLOW, HEIGHT / 2 + 20, "")
+            ("HOW TO PLAY", WHITE, HEIGHT / 2 + 60, "MOVEMENT:\n\nWASD or ←↑↓→\nSPACE to SHOOT\nD or ↓ to HEAL for 1 bug in your inventory\nWalk over bugs or spears to collect them"),
+            ("AGGRESSION",WHITE,HEIGHT / 2 + 100,"The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated."),
+            ("PLAY", YELLOW, HEIGHT / 2 + 140, ""),
+            ("CREATURES", RED, HEIGHT / 2 - 20, ""),
+            ("WHAT MODE SHOULD I PLAY?", WHITE, HEIGHT / 2 + 20, "The SCAVENGER is the most liked game mode, the gameplay is a mix between combat and taming\nThe INTRUDER is also a very fun game mode due to its high damage output and aggressive playstyle, though the creator thinks it can be very overwhelming at times\nThe PACIFIST has a more taming centered game mode with a lower health, befriending enemies is the only way to avoid fatal damage")
         ]
 
         while waiting and self.running:
@@ -334,28 +330,27 @@ class Game:
                         elif event.key in (pg.K_RIGHT, pg.K_d):
                             creature_index = (creature_index + 1) % len(enemies_catalog)
                             
-                    elif options[selected][0] == "PLAYER":
+                    elif options[selected][0] == "PLAY":
                         if event.key in (pg.K_LEFT, pg.K_a):
                             player_index = (player_index - 1) % len(player_catalog)
                         elif event.key in (pg.K_RIGHT, pg.K_d):
-                            player_index = (player_index + 1) % len(player_catalog)
-                            
-                    # elif event.key == pg.K_1 and options[selected][0] == "PLAY":
-                    #     waiting = False
-                    #     self.type = 1
-                    #     self.agg_tp = 1
-                    # elif event.key == pg.K_2 and options[selected][0] == "PLAY":
-                    #     waiting = False
-                    #     self.type = 2
-                    #     self.agg_tp = 2
-                    # elif event.key == pg.K_3 and options[selected][0] == "PLAY":
-                    #     waiting = False
-                    #     self.type = 3
-                    #     self.agg_tp = 3
-                    # elif event.key == pg.K_4 and options[selected][0] == "PLAY":
-                    #     waiting = False
-                    #     self.type = 4
-                    #     self.agg_tp = 3
+                            player_index = (player_index + 1) % len(player_catalog) 
+                        elif event.key == pg.K_1:
+                            waiting = False
+                            self.type = 1
+                            self.agg_tp = 1
+                        elif event.key == pg.K_2:
+                            waiting = False
+                            self.type = 2
+                            self.agg_tp = 2
+                        elif event.key == pg.K_3:
+                            waiting = False
+                            self.type = 3
+                            self.agg_tp = 3
+                        elif event.key == pg.K_4:
+                            waiting = False
+                            self.type = 4
+                            self.agg_tp = 3
 
             self.screen.fill(BLCK)
             self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)
@@ -392,29 +387,29 @@ class Game:
             if options[selected][0] == "CREATURES":
                 current_enemy = enemies_catalog[creature_index]
                 
-                # Draw left/right arrows and enemy name
+                # draw left/right arrows and enemy name
                 header = f"<  {current_enemy['name']} ({creature_index + 1}/{len(enemies_catalog)})  >"
                 self.draw_text(header, 20, YELLOW, WIDTH / 2, info_y)
                 
-                # Blit the scaled 8x8 sprite centered below the name
+                # blit the scaled 8x8 sprite centered below the name
                 img_rect = current_enemy["image"].get_rect(midtop=(WIDTH / 2, info_y + 26))
                 self.screen.blit(current_enemy["image"], img_rect)
                 
-                # Draw the enemy's traits below the sprite
+                # draw the enemy's traits below the sprite
                 self.draw_text(current_enemy["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
                 
             if options[selected][0] == "PLAY":
-                current_player = player_catalog[creature_index]
+                current_player = player_catalog[player_index]
                 
-                # Draw left/right arrows and enemy name
-                header = f"<  {current_player['name']} ({player_index + 1}/{len(player_catalog)})  >"
+                # draw left/right arrows and enemy name
+                header = f"<  {current_player['name']}  >"
                 self.draw_text(header, 20, YELLOW, WIDTH / 2, info_y)
                 
-                # Blit the scaled 8x8 sprite centered below the name
+                # blit the scaled 8x8 sprite centered below the name
                 img_rect = current_player["image"].get_rect(midtop=(WIDTH / 2, info_y + 26))
                 self.screen.blit(current_player["image"], img_rect)
                 
-                # Draw the enemy's traits below the sprite
+                # draw the enemy's traits below the sprite
                 self.draw_text(current_player["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
             # else:
             #     description = options[selected][3]
