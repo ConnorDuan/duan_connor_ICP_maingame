@@ -78,6 +78,8 @@ class Player(Sprite):
         self.dead = False
         self.dmg = 1
         self.threw = 0
+        self.space_held = False
+        self.down_held = False
         # print("player instance created")
         self.load_images()
         
@@ -99,25 +101,30 @@ class Player(Sprite):
             self.vel.y = -PLAYER_JUMP_ACC
             self.jumping = True
             
-        if keys2[pg.K_SPACE]:
-            if self.inventory != [] and self.inventory[-1] == "S":
-                    shoot_dir = randint(10, 12)
-                    shoot_right = True
-                    if self.facing_right == False:
-                        shoot_dir = randint(-12,-10)
-                        shoot_right = False
-                    PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right, self.dmg)
-                    self.inventory.remove("S")
-                    self.threw = pg.time.get_ticks()
-            elif self.inventory != [] and self.inventory[-1] == "F":
-                    shoot_dir = 5
-                    shoot_right = True
-                    if self.facing_right == False:
-                        shoot_dir = -5
-                        shoot_right = False
-                    Food(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
-                    self.inventory.remove("F")
-                    self.threw = pg.time.get_ticks()
+        if keys[pg.K_SPACE]:
+            if not self.space_held:
+                self.space_held = True
+                if self.inventory != [] and self.inventory[-1] == "S":
+                        shoot_dir = randint(10, 12)
+                        shoot_right = True
+                        if self.facing_right == False:
+                            shoot_dir = randint(-12,-10)
+                            shoot_right = False
+                        PewPew(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right, self.dmg)
+                        self.inventory.remove("S")
+                        self.threw = pg.time.get_ticks()
+                elif self.inventory != [] and self.inventory[-1] == "F":
+                        shoot_dir = 5
+                        shoot_right = True
+                        if self.facing_right == False:
+                            shoot_dir = -5
+                            shoot_right = False
+                        Food(self.game, self.hit_rect.centerx, self.hit_rect.centery, TILESIZE / 4, TILESIZE / 4, vec(shoot_dir, -2), shoot_right)
+                        self.inventory.remove("F")
+                        self.threw = pg.time.get_ticks()
+                
+        else:
+            self.space_held = False
         
         now = pg.time.get_ticks()    
         if now - 500 >= self.threw:
@@ -134,6 +141,7 @@ class Player(Sprite):
                 food[0].kill()
                 self.inventory.append("F")
                 self.game.pickup_snd.play()
+                print("bug")
                 
             elif bug:
                 if bug[0].type == 2:
@@ -148,11 +156,12 @@ class Player(Sprite):
             self.threw = 0
             
         if keys2[pg.K_DOWN]:
-            if "F" in self.inventory and self.health < self.max_health:
-                self.inventory.remove("F")
-                self.health += self.heal
+            self.use_heal()
                 
-        
+    def use_heal(self):
+        if "F" in self.inventory and self.health < self.max_health:
+            self.inventory.remove("F")
+            self.health += self.heal
         
                 
     def load_images(self):
@@ -879,9 +888,9 @@ class Mob(Sprite):
         
     def load_images(self):
         if self.type <= 35:
-            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
-        elif self.type <= 80:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
+        elif self.type <= 80:
+            self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
         elif self.type <= 100:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 3, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 3, TILESIZE,TILESIZE)]
              

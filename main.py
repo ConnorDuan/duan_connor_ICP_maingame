@@ -161,6 +161,11 @@ class Game:
             self.update() # this updates the game
             self.spawn_controller()
             self.draw() # this draws sprites
+            for event in pg.event.get():
+                
+                if event.type == pg.KEYDOWN:
+                    if event.key == pg.K_ESCAPE:
+                        self.waiting = True
             
     
     def events(self):
@@ -220,7 +225,7 @@ class Game:
 
         # self.draw_text(f"High Score:{self.highscore}", 24, WHITE, WIDTH/2, HEIGHT/11)
         # updates screen with everything drawn in back buffer flips current screen to become new back buffer
-        self.draw_text(f"TIME : {self.survival_time:.2f}", 48, WHITE, WIDTH / 2, HEIGHT / 4)
+        self.draw_text(f"TIME : {self.survival_time:.2f}", 48, WHITE, WIDTH / 2, HEIGHT / 9)
         pg.display.flip()
 
     def show_start_screen(self):
@@ -351,6 +356,7 @@ class Game:
                             waiting = False
                             self.type = 4
                             self.agg_tp = 3
+                
 
             self.screen.fill(BLCK)
             self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)
