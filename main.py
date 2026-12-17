@@ -227,6 +227,7 @@ class Game:
         waiting = True
         selected = 0 
         creature_index = 0
+        player_index = 0
         
         bug1_img = self.spritesheet.get_image(0,TILESIZE*7, TILESIZE,TILESIZE)
         bug2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*7, TILESIZE,TILESIZE)
@@ -236,6 +237,27 @@ class Game:
         frog1_img = self.spritesheet.get_image(0,TILESIZE*4, TILESIZE,TILESIZE)
         frog2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*5, TILESIZE,TILESIZE)
         frog3_img = self.spritesheet.get_image(0,TILESIZE*6, TILESIZE,TILESIZE)
+        
+        scv_img = self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE)
+        itd_img = self.spritesheet.get_image(0,TILESIZE * 11, TILESIZE,TILESIZE)
+        pcf_img = self.spritesheet.get_image(0,TILESIZE * 10, TILESIZE,TILESIZE)
+        player_catalog = [
+            {
+                "name": "SCAVENGER",
+                "image": pg.transform.scale(scv_img, (40, 40)),
+                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+            },
+            {
+                "name": "INTRUDER",
+                "image": pg.transform.scale(itd_img, (40, 40)),
+                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+            },
+            {
+                "name": "PACIFIST",
+                "image": pg.transform.scale(pcf_img, (40, 40)),
+                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+            }
+        ]
         # prompted gemini to help me upgrade my show start screen so that i can select options and also make a list for a creature catalog
         enemies_catalog = [
             {
@@ -312,22 +334,28 @@ class Game:
                         elif event.key in (pg.K_RIGHT, pg.K_d):
                             creature_index = (creature_index + 1) % len(enemies_catalog)
                             
-                    elif event.key == pg.K_1 and options[selected][0] == "PLAY":
-                        waiting = False
-                        self.type = 1
-                        self.agg_tp = 1
-                    elif event.key == pg.K_2 and options[selected][0] == "PLAY":
-                        waiting = False
-                        self.type = 2
-                        self.agg_tp = 2
-                    elif event.key == pg.K_3 and options[selected][0] == "PLAY":
-                        waiting = False
-                        self.type = 3
-                        self.agg_tp = 3
-                    elif event.key == pg.K_4 and options[selected][0] == "PLAY":
-                        waiting = False
-                        self.type = 4
-                        self.agg_tp = 3
+                    elif options[selected][0] == "PLAYER":
+                        if event.key in (pg.K_LEFT, pg.K_a):
+                            player_index = (player_index - 1) % len(player_catalog)
+                        elif event.key in (pg.K_RIGHT, pg.K_d):
+                            player_index = (player_index + 1) % len(player_catalog)
+                            
+                    # elif event.key == pg.K_1 and options[selected][0] == "PLAY":
+                    #     waiting = False
+                    #     self.type = 1
+                    #     self.agg_tp = 1
+                    # elif event.key == pg.K_2 and options[selected][0] == "PLAY":
+                    #     waiting = False
+                    #     self.type = 2
+                    #     self.agg_tp = 2
+                    # elif event.key == pg.K_3 and options[selected][0] == "PLAY":
+                    #     waiting = False
+                    #     self.type = 3
+                    #     self.agg_tp = 3
+                    # elif event.key == pg.K_4 and options[selected][0] == "PLAY":
+                    #     waiting = False
+                    #     self.type = 4
+                    #     self.agg_tp = 3
 
             self.screen.fill(BLCK)
             self.draw_text("SURVIVE THE PIT", 48, ORANGE, WIDTH / 2, HEIGHT / 4)
@@ -374,6 +402,20 @@ class Game:
                 
                 # Draw the enemy's traits below the sprite
                 self.draw_text(current_enemy["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
+                
+            if options[selected][0] == "PLAY":
+                current_player = player_catalog[creature_index]
+                
+                # Draw left/right arrows and enemy name
+                header = f"<  {current_player['name']} ({player_index + 1}/{len(player_catalog)})  >"
+                self.draw_text(header, 20, YELLOW, WIDTH / 2, info_y)
+                
+                # Blit the scaled 8x8 sprite centered below the name
+                img_rect = current_player["image"].get_rect(midtop=(WIDTH / 2, info_y + 26))
+                self.screen.blit(current_player["image"], img_rect)
+                
+                # Draw the enemy's traits below the sprite
+                self.draw_text(current_player["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
             # else:
             #     description = options[selected][3]
             #     if description:
