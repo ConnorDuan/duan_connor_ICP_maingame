@@ -135,8 +135,13 @@ class Player(Sprite):
                 self.game.pickup_snd.play()
                 
             elif bug:
-                bug[0].kill()
-                self.inventory.append("F")
+                if bug[0].type == 2:
+                    heal = self.max_health - self.health
+                    self.health += heal
+                    bug[0].kill()
+                else:
+                    bug[0].kill()
+                    self.inventory.append("F")
                 self.game.pickup_snd.play()
             
             self.threw = 0
@@ -486,7 +491,17 @@ class Frog(Sprite):
         self.hit_rect = MOB_HIT_RECT.copy()
         self.current_frame = 0
         self.last_update = 0
-        self.health = 5
+        self.type = randint(1,100)
+        if self.type <= 35:
+            self.health = 3
+            
+        elif self.type <= 80:
+            self.health = 5
+            
+        elif self.type <= 100:
+            self.health = randint(5,7)
+            
+        
         self.agg = randint(1,6)
         self.att = True
         self.inv = False
@@ -522,12 +537,11 @@ class Frog(Sprite):
         # #             base_frame.set_at((px, py), (0, 0, 0, 0))
         
     def load_images(self):
-        img = randint(1,3)
-        if img == 1:
+        if self.type <= 35:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 4, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 4, TILESIZE,TILESIZE)]
-        if img == 2:
+        elif self.type <= 80:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 5, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 5, TILESIZE,TILESIZE)]
-        if img == 3:
+        elif self.type <= 100:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 6, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 6, TILESIZE,TILESIZE)]
                 
                 
@@ -801,6 +815,7 @@ class Mob(Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
+        
         self.speed = 80
         self.base_speed = 80
         self.vel = vec(0,0)
@@ -808,7 +823,19 @@ class Mob(Sprite):
         self.hit_rect = MOB_HIT_RECT.copy()
         self.current_frame = 0
         self.last_update = 0
-        self.health = 5
+        self.type = randint(1,100)
+        if self.type <= 35:
+            self.tm_agg = 3
+            self.health = 3
+            
+        elif self.type <= 80:
+            self.tm_agg = 2
+            self.health = 5
+            
+        elif self.type <= 100:
+            self.tm_agg = 1
+            self.health = randint(5,7)
+            
         if agg_tp == 1:
             self.agg = randint(1, 6)
             loyal = randint(0,1)
@@ -845,12 +872,11 @@ class Mob(Sprite):
         self.wander_cooldown = 1500
         
     def load_images(self):
-        img = randint(1,3)
-        if img == 1:
+        if self.type <= 35:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE, TILESIZE,TILESIZE)]
-        if img == 2:
+        elif self.type <= 80:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 2, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 2, TILESIZE,TILESIZE)]
-        if img == 3:
+        elif self.type <= 100:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 3, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 3, TILESIZE,TILESIZE)]
              
                 
@@ -952,7 +978,7 @@ class Mob(Sprite):
         # this code chunk processess how to change the reputation based on what item the enemy came into contact with
         food = pg.sprite.spritecollide(self, self.game.all_food, True)
         if food:
-            self.agg -= 1
+            self.agg -= self.tm_agg
         pew_hits = pg.sprite.spritecollide(self, self.game.all_pews, False)
         for pew in pew_hits:
             # if the spear was thrown and the enemy was already aggressive
@@ -1086,7 +1112,6 @@ class Bug(Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-        self.speed = 200
         self.vel = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
         self.hit_rect = MOB_HIT_RECT.copy()
@@ -1096,8 +1121,17 @@ class Bug(Sprite):
         self.vis_radius = TILESIZE * 5
         self.scramble_timer = 0
         self.scramble_duration = 800  # Scramble for 0.6 seconds (600 ms)
-        self.scramble_speed = 1.3
         self.scramble_vel = vec(0,0)
+        type = randint(1,100)
+        # chance for bug to be albino and special 80% of time, its just normal
+        if type <= 80:
+            self.type = 1
+            self.speed = 200
+            self.scramble_speed = 1.3
+        else:
+            self.type = 2
+            self.speed = 300
+            self.scramble_speed = 1.8
         self.load_images()
         
     def load_images(self):
@@ -1106,8 +1140,7 @@ class Bug(Sprite):
             self.spritesheet.get_image(TILESIZE, TILESIZE * 7, TILESIZE, TILESIZE)
         ]
         
-        # Pick 0 (80% chance) or 1 (20% chance) permanently upon creation
-        if randint(0, 100) < 80:
+        if self.type == 1:
             self.current_frame = 0
         else:
             self.current_frame = 1

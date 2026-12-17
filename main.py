@@ -47,11 +47,15 @@ class Game:
         self.best_time = 0.0
         self.agg_tp = 1
         self.mob_thresh = 9
+        self.game_dir = path.dirname(__file__)
+        self.img_dir = path.join(self.game_dir, 'images')
+        self.spritesheet = Spritesheet(path.join(self.img_dir, "sprite_sheet.png"))
+        
 
     def load_data(self, map):
-        self.game_dir = path.dirname(__file__)
+        # self.game_dir = path.dirname(__file__)
         self.game_save_file = path.join(self.game_dir, "highscore.txt")
-        self.img_dir = path.join(self.game_dir, 'images')
+        # self.img_dir = path.join(self.game_dir, 'images')
         # sound handling 
         self.snd_dir = path.join(self.game_dir, 'sounds')
         self.pickup_snd = pg.mixer.Sound(path.join(self.snd_dir, "coin_pickup.mp3"))
@@ -222,7 +226,59 @@ class Game:
     def show_start_screen(self):
         waiting = True
         selected = 0 
-        # prompted gemini to help me upgrade my show start screen so that i can select options
+        creature_index = 0
+        
+        bug1_img = self.spritesheet.get_image(0,TILESIZE*7, TILESIZE,TILESIZE)
+        bug2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*7, TILESIZE,TILESIZE)
+        mob1_img = self.spritesheet.get_image(0,TILESIZE, TILESIZE,TILESIZE)
+        mob2_img = self.spritesheet.get_image(0,TILESIZE*2, TILESIZE,TILESIZE)
+        mob3_img = self.spritesheet.get_image(0,TILESIZE*3, TILESIZE,TILESIZE)
+        frog1_img = self.spritesheet.get_image(0,TILESIZE*4, TILESIZE,TILESIZE)
+        frog2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*5, TILESIZE,TILESIZE)
+        frog3_img = self.spritesheet.get_image(0,TILESIZE*6, TILESIZE,TILESIZE)
+        # prompted gemini to help me upgrade my show start screen so that i can select options and also make a list for a creature catalog
+        enemies_catalog = [
+            {
+                "name": "ALBINO BUG",
+                "image": pg.transform.scale(bug2_img, (40, 40)),
+                "desc": "Living first-aid kit that instantly heals you\nWhy does it have legs?\nThat just makes healing you harder.",
+            },
+            {
+                "name": "CAVE BUG",
+                "image": pg.transform.scale(bug1_img, (40, 40)),
+                "desc": "The smallest creature in the game.\nIs it really as tasty as they say it is?",
+            },
+            {
+                "name": "PINK BEETLE",
+                "image": pg.transform.scale(mob1_img, (40, 40)),
+                "desc": "Not too fast, not too slow, mildy easy to tame, and mildy easy to kill.\nXOXO\nYour remarkably average predator.",
+            },
+            {
+                "name": "PURPLE BEETLE",
+                "image": pg.transform.scale(mob2_img, (40, 40)),
+                "desc": "Too innocent for this pit, and way too gullible.\nTame it so it can take the hits you're too cowardly to tank.",
+            },
+            {
+                "name": "RED BEETLE",
+                "image": pg.transform.scale(mob3_img, (40, 40)),
+                "desc": "This bark has bite!\nIt's a tiny ball of hatred.\nShould not be reasoned with.",
+            },
+            {
+                "name": "CHALK GECKO",
+                "image": pg.transform.scale(frog1_img, (40, 40)),
+                "desc": "Camouflaging ambush predator that snaps at you when you get close enough.\n...\nThe camouflage part doesn't really work though.",
+            },
+            {
+                "name": "HALLOWEEN GECKO",
+                "image": pg.transform.scale(frog2_img, (40, 40)),
+                "desc": "Evolution invested in making the CHALK GECKO a bit more tanky.\nAlso bright orange and purple.\n...\nHeading in the opposite direction of camouflage.",
+            },
+            {
+                "name": "POPROCKS GECKO",
+                "image": pg.transform.scale(frog3_img, (40, 40)),
+                "desc": "Do they think standing still makes them invisible???\nEven more tanky, even more vibrant.",
+            },
+        ]
 
         # (label, color, y_position, description_text)
         options = [
@@ -234,7 +290,7 @@ class Game:
                 "The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated.",
             ),
             ("PLAY", WHITE, HEIGHT / 2 + 140, "CHOOSE YOUR CHARACTER:\nPRESS[1] SCAVENGER___________start with 2 SPEARS and 1 FOOD, spear dmg 1, 1 hp per heal\nPRESS[2] INTRUDER____________start with 4 spears, spear dmg 2, 0.5hp per heal, enemy rep is more brutal\nPRESS[3] PACIFIST____________3 health, start with 3 food, enemy rep more lenient\nPRESS[4] TEST & DEBUG\n\n   WASD or ←↑↓→\n  SPACE to shoot\n    S or ↓ to HEAL"),
-            
+            ("CREATURES", YELLOW, HEIGHT / 2 + 20, "")
         ]
 
         while waiting and self.running:
@@ -249,6 +305,13 @@ class Game:
                         selected = (selected - 1) % len(options)
                     elif event.key == pg.K_DOWN or event.key == pg.K_s:
                         selected = (selected + 1) % len(options)
+                        
+                    elif options[selected][0] == "CREATURES":
+                        if event.key in (pg.K_LEFT, pg.K_a):
+                            creature_index = (creature_index - 1) % len(enemies_catalog)
+                        elif event.key in (pg.K_RIGHT, pg.K_d):
+                            creature_index = (creature_index + 1) % len(enemies_catalog)
+                            
                     elif event.key == pg.K_1 and options[selected][0] == "PLAY":
                         waiting = False
                         self.type = 1
@@ -273,13 +336,13 @@ class Game:
                 24,
                 WHITE,
                 WIDTH / 2,
-                HEIGHT / 2 - 40,
+                HEIGHT / 2 - 120,
             )
             
-            self.draw_text(f"BEST TIME: {self.best_time:.1f}s", 24, BLUE, WIDTH / 2, HEIGHT / 2)
+            self.draw_text(f"BEST TIME: {self.best_time:.1f}s", 24, BLUE, WIDTH / 2, HEIGHT / 2 - 80)
 
             if self.survival_time > 0 and self.survival_time >= self.best_time:
-                self.draw_text("NEW BEST TIME!", 20, YELLOW, WIDTH / 2, HEIGHT / 2)
+                self.draw_text("NEW BEST TIME!", 20, YELLOW, WIDTH / 2, HEIGHT / 2 - 80)
             for i, (text, color, y_pos, _) in enumerate(options):
                 size = 24 if text != "PLAY" else 22
                 self.draw_text(text, size, color, WIDTH / 2, y_pos)
@@ -296,6 +359,25 @@ class Game:
                 pg.draw.rect(self.screen, BLCK, info_rect) 
                 # pg.draw.rect(self.screen, WHITE, info_rect, 2)  
                 self.draw_text(description, 18, WHITE, WIDTH / 2, info_rect.y + 14)
+                
+            info_y = HEIGHT / 2 + 215
+            if options[selected][0] == "CREATURES":
+                current_enemy = enemies_catalog[creature_index]
+                
+                # Draw left/right arrows and enemy name
+                header = f"<  {current_enemy['name']} ({creature_index + 1}/{len(enemies_catalog)})  >"
+                self.draw_text(header, 20, YELLOW, WIDTH / 2, info_y)
+                
+                # Blit the scaled 8x8 sprite centered below the name
+                img_rect = current_enemy["image"].get_rect(midtop=(WIDTH / 2, info_y + 26))
+                self.screen.blit(current_enemy["image"], img_rect)
+                
+                # Draw the enemy's traits below the sprite
+                self.draw_text(current_enemy["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
+            # else:
+            #     description = options[selected][3]
+            #     if description:
+            #         self.draw_text(description, 18, WHITE, WIDTH / 2, info_y + 10)
 
             pg.display.flip()
         
