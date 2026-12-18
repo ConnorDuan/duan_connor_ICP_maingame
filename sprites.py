@@ -104,6 +104,10 @@ class Player(Sprite):
             self.vel.y = -PLAYER_JUMP_ACC
             self.jumping = True
             
+        if keys[pg.K_w] and self.jumping == False:
+            self.vel.y = -PLAYER_JUMP_ACC
+            self.jumping = True
+            
         # throwing
         if keys[pg.K_SPACE]:
             if not self.space_held:
@@ -162,15 +166,22 @@ class Player(Sprite):
             
             self.threw = 0
             
-        if keys2[pg.K_DOWN]:
-            self.use_heal()
+        if keys[pg.K_DOWN]:
+            if not self.down_held:
+                self.down_held = True
+                if "F" in self.inventory and self.health < self.max_health:
+                    self.inventory.remove("F")
+                    self.health += self.heal
+        
+        else:
+            self.down_held = False
             
     
     # seperated heal into small method so picking up stuff wont also immediately heal you            
-    def use_heal(self):
-        if "F" in self.inventory and self.health < self.max_health:
-            self.inventory.remove("F")
-            self.health += self.heal
+    # def use_heal(self):
+    #     if "F" in self.inventory and self.health < self.max_health:
+    #         self.inventory.remove("F")
+    #         self.health += self.heal
         
     # uses the type to pick image for player  
     def load_images(self):

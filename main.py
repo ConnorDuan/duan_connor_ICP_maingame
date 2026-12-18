@@ -229,7 +229,8 @@ class Game:
         
         # finally understand enumerate!, it turns ("S") into (0, "S") so you can use the 0 to do more stuff
         for i, letter in enumerate(self.player.inventory):
-            self.draw_text(letter, 15, WHITE, WIDTH/12 + i * 15, 50)
+            self.draw_text(letter, 20, WHITE, WIDTH/12 + i * 15, 50)
+        self.draw_text("INVENTORY:", 20, WHITE, WIDTH/12, 30)
         
         # for mob in self.all_mobs:
         #     self.draw_text(f"AGG : {mob.agg}\nMHP : {mob.health}", 15, RED, WIDTH/12, 75)
