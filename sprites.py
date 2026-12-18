@@ -60,12 +60,14 @@ class Player(Sprite):
         self.acc = vec(0,0)
         self.pos = vec(x,y) * TILESIZE
         self.cofric = PLAYER_FRIC
-        
         self.hit_rect = PLAYER_HIT_RECT
+        
         self.current_frame = 0
         self.last_update = 0
         self.jumping = False
         self.moving = False
+        
+        # these ones handle gameplay mechanics
         self.health = 5
         self.max_health = 5
         self.inv = False
@@ -87,6 +89,7 @@ class Player(Sprite):
         keys = pg.key.get_pressed()
         # asked gemini if there was a way to count holding down as 1 press and not 1 press every frame
         keys2 = pg.key.get_just_pressed()
+        # not using keys2 anymore, turn out it interferes with the event method in main game class
         if keys[pg.K_LEFT] or keys[pg.K_a]:
             self.acc.x = -PLAYER_ACC
             self.facing_right = False
@@ -101,6 +104,7 @@ class Player(Sprite):
             self.vel.y = -PLAYER_JUMP_ACC
             self.jumping = True
             
+        # throwing
         if keys[pg.K_SPACE]:
             if not self.space_held:
                 self.space_held = True
@@ -125,6 +129,9 @@ class Player(Sprite):
                 
         else:
             self.space_held = False
+            
+        
+        # wrote this to prevent throwing and then immediately picking up
         
         now = pg.time.get_ticks()    
         if now - 500 >= self.threw:
@@ -157,13 +164,15 @@ class Player(Sprite):
             
         if keys2[pg.K_DOWN]:
             self.use_heal()
-                
+            
+    
+    # seperated heal into small method so picking up stuff wont also immediately heal you            
     def use_heal(self):
         if "F" in self.inventory and self.health < self.max_health:
             self.inventory.remove("F")
             self.health += self.heal
         
-                
+    # uses the type to pick image for player  
     def load_images(self):
         if self.type == 1:
             self.idle_frames = [self.spritesheet.get_image(0,0, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,0, TILESIZE,TILESIZE)]
@@ -231,7 +240,8 @@ class Player(Sprite):
             self.inv_timer -= 1
             if self.inv_timer <= 0:
                 self.inv = False
-                
+
+    # draws health bar
     def draw_health_bar(self, surf):
         if self.health < 0:
             self.health = 0
@@ -248,7 +258,7 @@ class Player(Sprite):
     def update(self):
         
         
-        
+        # this is all motion handling
         dt = self.game.dt
         
         self.acc = vec(0,0.4)
@@ -307,6 +317,7 @@ class Player(Sprite):
         # self.draw_health_bar(self.game.screen)
            
 class PewPew(Sprite):
+    # this is the spear
     def __init__(self, game, x, y, w, h, pew_vel, right, dmg):
         self.groups = game.all_sprites, game.all_pews
         Sprite.__init__(self, self.groups)
@@ -324,6 +335,7 @@ class PewPew(Sprite):
         self.rect.x = x
         self.rect.y = y - TILESIZE / 2
         
+        # so the spear doesnt always face left
         self.facing_right = right
         self.vel_x = pew_vel.x
         self.vel_y = pew_vel.y
@@ -335,7 +347,8 @@ class PewPew(Sprite):
         self.active = False
 
     def update(self):
-        
+        # my update function determines the state of the spear, and then runs states to determine what to do,
+        # so states actually doesn't know what state the spear is in
         wall_hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
         if wall_hits and self.wall_hit_happened == False:
             self.wall_hit_happened = True
@@ -383,6 +396,7 @@ class PewPew(Sprite):
         
     def states(self):
         self.active = False
+        # stays stuck if hit wall and plays second sprite
         if self.stuck == True:
             self.acc = vec(0,0)
             self.vel_x = 0
@@ -392,6 +406,7 @@ class PewPew(Sprite):
                 self.image = pg.transform.flip(self.image, True, False)
             self.image.set_colorkey(BLACK)
             
+        # if thrown then moves
         if self.thrown == True:
             self.active = True
             self.acc = vec(0,10)
@@ -516,7 +531,7 @@ class Frog(Sprite):
         elif self.type <= 100:
             self.health = randint(5,7)
             
-        
+        # handles aggressiveness
         self.agg = randint(1,6)
         self.att = True
         self.inv = False
@@ -552,6 +567,7 @@ class Frog(Sprite):
         # #             base_frame.set_at((px, py), (0, 0, 0, 0))
         
     def load_images(self):
+        # three dif types of frogs
         if self.type <= 35:
             self.idle_frames = [self.spritesheet.get_image(0,TILESIZE * 4, TILESIZE,TILESIZE), self.spritesheet.get_image(TILESIZE,TILESIZE * 4, TILESIZE,TILESIZE)]
         elif self.type <= 80:
@@ -578,7 +594,10 @@ class Frog(Sprite):
             if self.facing_right == False:
                 self.image = pg.transform.flip(self.image, True, False)
                 
-                
+            '''
+            long chunk of failed attempts at letting enemy camouflage
+            really wanted to do this
+            '''
             # base_frame = self.image.copy()
             # base_frame.set_colorkey((255, 255, 0))
             
@@ -685,6 +704,7 @@ class Frog(Sprite):
         pg.draw.rect(surf, RED, fill_rect)
         # pg.draw.rect(surf, WHITE, outline_rect, 2) 
     
+    # the behave function in all classes is the most important, it handles where to move, how to calculate reputation adn sight and follow vectors
     def behave(self, obj):
         now = pg.time.get_ticks()
         food = pg.sprite.spritecollide(self, self.game.all_food, True)
@@ -744,6 +764,7 @@ class Frog(Sprite):
             direction = direction.normalize()
         self.vel = direction
             
+    # the frog only lunges when you get close
     def lunge(self, obj):
         now = pg.time.get_ticks()
         direction = vec(obj.rect.centerx - self.rect.centerx, obj.rect.centery - self.rect.centery)
@@ -820,6 +841,7 @@ class Frog(Sprite):
             self.kill()
             
 class Mob(Sprite):
+    # many of this is the same as the frog class
     def __init__(self, game, x, y, agg_tp):
         self.groups = game.all_sprites, game.all_mobs
         Sprite.__init__(self, self.groups)
@@ -839,6 +861,7 @@ class Mob(Sprite):
         self.current_frame = 0
         self.last_update = 0
         self.type = randint(1,100)
+        # the three types are the from easy to hard to tame
         if self.type <= 35:
             self.tm_agg = 3
             self.health = 3
@@ -898,6 +921,7 @@ class Mob(Sprite):
             
     
     def draw_health_bar(self, surf):
+        # not really draw health bar necause it also draws aggression bar on top
         if self.health < 0:
             self.health = 0
         BAR_LENGTH = TILESIZE
@@ -1117,6 +1141,7 @@ class Mob(Sprite):
             self.kill()
             
 class Bug(Sprite):
+    # this is my moving food source
     def __init__(self, game, x, y):
         self.groups = game.all_sprites, game.all_bugs
         Sprite.__init__(self, self.groups)
@@ -1161,7 +1186,7 @@ class Bug(Sprite):
             self.current_frame = 1
 
     def animate(self):
-        # Just grab the chosen frame and handle flipping
+        # just grab the chosen frame and handle flipping
         self.image = self.idle_frames[self.current_frame]
         
         if not self.facing_right:
@@ -1200,6 +1225,7 @@ class Bug(Sprite):
 
         return True
     
+    # this behave is much shorter because there is no reputation 
     def behave(self, obj):
         seen_mob = next(
             (mob for mob in self.game.all_mobs if mob is not self and self.sight(mob)),
@@ -1212,10 +1238,11 @@ class Bug(Sprite):
             self.run(obj)
                 
     def run(self, obj):
-        
+        # this method is a lot bigger because the food runs
         now = pg.time.get_ticks()
         wall_hits = pg.sprite.spritecollide(self, self.game.all_walls, False)
 
+        # if the bug gets cornered it picks a direction away from the player or the wall and runs there for a few seconds
         if wall_hits and now - self.scramble_timer > self.scramble_duration:
             self.scramble_timer = now
             wall = wall_hits[0]  # Get the wall we just hit

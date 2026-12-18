@@ -15,8 +15,14 @@ GOALS: survive for as long as you can
 RULES: enemies chase you, can only throw weapons
 FEEDBACK: visuals, sounds
 FREEDOM: you can befriend enemies
+
+
+CITES:
+https://rainworld.miraheze.org/wiki/Behavior
+https://gemini.google.com/app
 '''
 
+# imposrt all the stuff i need
 import pygame as pg
 from os import path
 from settings import *
@@ -29,6 +35,8 @@ from random import randint, choice
 class Game:
     # when Game class is initialized, the init function makes tht specific instance become self
     def __init__(self):
+        # the tings in here are variable that can be accessed by any method inside game class
+        #the ones without self. before are local variable that other places dont understand
         pg.init()
         pg.mixer.init()
         self.screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -68,7 +76,7 @@ class Game:
         except FileExistsError:
             pass
             
-        # Load the best survival time as a float
+        # load the best survival time into highscore
         with open(self.game_save_file, 'r', encoding="utf-8") as f:
             try:
                 self.best_time = float(f.read().strip())
@@ -92,13 +100,12 @@ class Game:
         self.all_food = pg.sprite.Group()
         
         
-        
+        # enumerates the level 1.txt to find the col row and letter of each character to use that to instantiate the sprites
         print(self.map.data)
         for row, tiles in enumerate(self.map.data):
             for col, tile in enumerate(tiles):
                 if tile == '1':
                     # i added this inside the wall sprite to take and angle so the walls dont always face upward
-                    
                     if col == 0:
                         angle = -90    
                     elif col == len(tiles) - 1:
@@ -108,6 +115,7 @@ class Game:
                     else:
                         angle = 0  
                     Wall(self, col, row, angle)
+                    
                 if tile == 'M':
                     Mob(self, col, row, self.agg_tp)
                 if tile == 'B':
@@ -118,6 +126,7 @@ class Game:
                     Frog(self, col, row)
                 if tile == '2':
                     self.spawn_pts.append((col,row))
+                # this basically gives each tile a random color to make the background a little more colorful
                 if tile != '':
                     bg_tile = pg.Surface((TILESIZE, TILESIZE))
                     bg_tile.fill((randint(0, 25), randint(0, 25), randint(0, 25)))
@@ -127,6 +136,7 @@ class Game:
             for col, tile in enumerate(tiles):
                 if tile == 'P':
                     self.player = Player(self, col, row, self.type)
+                    # uses self.type to change the player to which game mode it is and what the enemies in that game mode should be
                     if self.type == 1:
                         self.player.inventory = ["S","S","F"]
                     elif self.type == 2:
@@ -184,6 +194,7 @@ class Game:
         # updates all groups of sprites by calling their update function
         self.all_sprites.update()
         if self.player.dead == True:
+            # if you got a better time, then it saves that as best time
             if self.survival_time > self.best_time:
                 self.best_time = self.survival_time
                 with open(self.game_save_file, 'w', encoding="utf-8") as f:
@@ -229,10 +240,13 @@ class Game:
         pg.display.flip()
 
     def show_start_screen(self):
+        # this function handles everything in the home screen
         waiting = True
         selected = 0 
         creature_index = 0
         player_index = 0
+        
+        # all of the images for the sprites in the menu
         
         bug1_img = self.spritesheet.get_image(0,TILESIZE*7, TILESIZE,TILESIZE)
         bug2_img = self.spritesheet.get_image(TILESIZE,TILESIZE*7, TILESIZE,TILESIZE)
@@ -246,6 +260,8 @@ class Game:
         scv_img = self.spritesheet.get_image(0,0, TILESIZE,TILESIZE)
         itd_img = self.spritesheet.get_image(0,TILESIZE * 11, TILESIZE,TILESIZE)
         pcf_img = self.spritesheet.get_image(0,TILESIZE * 10, TILESIZE,TILESIZE)
+        # list of player selection when you scroll through them
+        # ai helped me to write this format for better using it
         player_catalog = [
             {
                 "name": "SCAVENGER",
@@ -308,6 +324,7 @@ class Game:
         ]
 
         # (label, color, y_position, description_text)
+        # these are the actual main buttons 
         options = [
             ("HOW TO PLAY", WHITE, HEIGHT / 2 + 60, "MOVEMENT:\n\nWASD or ←↑↓→\nSPACE to SHOOT\nD or ↓ to HEAL for 1 bug in your inventory\nWalk over bugs or spears to collect them"),
             ("AGGRESSION",WHITE,HEIGHT / 2 + 100,"The yellow bar above some creatures points out their aggression level.\nTreat others the way you want to be treated."),
@@ -316,6 +333,7 @@ class Game:
             ("WHAT MODE SHOULD I PLAY?", WHITE, HEIGHT / 2 + 20, "The SCAVENGER is the most liked game mode, the gameplay is a mix between combat and taming\nThe INTRUDER is also a very fun game mode due to its high damage output and aggressive playstyle, though the creator thinks it can be very overwhelming at times\nThe PACIFIST has a more taming centered game mode with a lower health, befriending enemies is the only way to avoid fatal damage")
         ]
 
+        # this while loop lets the player scroll through the buttons
         while waiting and self.running:
             self.clock.tick(FPS)
 
@@ -388,6 +406,8 @@ class Game:
                 pg.draw.rect(self.screen, BLCK, info_rect) 
                 # pg.draw.rect(self.screen, WHITE, info_rect, 2)  
                 self.draw_text(description, 18, WHITE, WIDTH / 2, info_rect.y + 14)
+            
+            # gemini helped me write this block to handle how to draw the stuff for each selection on the screen
                 
             info_y = HEIGHT / 2 + 215
             if options[selected][0] == "CREATURES":
@@ -407,15 +427,15 @@ class Game:
             if options[selected][0] == "PLAY":
                 current_player = player_catalog[player_index]
                 
-                # draw left/right arrows and enemy name
+            
                 header = f"<  {current_player['name']}  >"
                 self.draw_text(header, 20, YELLOW, WIDTH / 2, info_y)
                 
-                # blit the scaled 8x8 sprite centered below the name
+               
                 img_rect = current_player["image"].get_rect(midtop=(WIDTH / 2, info_y + 26))
                 self.screen.blit(current_player["image"], img_rect)
                 
-                # draw the enemy's traits below the sprite
+       
                 self.draw_text(current_player["desc"], 16, WHITE, WIDTH / 2, img_rect.bottom + 8)
             # else:
             #     description = options[selected][3]
@@ -425,6 +445,8 @@ class Game:
             pg.display.flip()
         
     def spawn_controller(self):
+        # this function controls all the spawning machanisms using the population and threshold
+        
         
         population = len(self.all_mobs) + len(self.all_bugs)
         
@@ -444,7 +466,7 @@ class Game:
                 
                 batch = randint(1,2)
 
-                
+                # in here i used a mob_thresh cuz i realized i needed to change difficulty based on game mode
                 for _ in range(batch):
                     spot = choice(safe_spawns)
                     col, row = spot
@@ -460,7 +482,7 @@ class Game:
             
         
         
-        
+# run the game!       
 if __name__ == "__main__":
     g = Game()
 
